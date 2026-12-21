@@ -47,10 +47,10 @@ class Worker:
 
     async def ask(self, target, system, prompt, path: Path, *, write=False):
         self.check()
-        async with self.service.runtime.pool:
+        async with self.service.pool:
             self.check()
             self.cli = asyncio.create_task(
-                self.service.runtime.providers.ask(
+                self.service.providers.ask(
                     target,
                     system,
                     prompt,

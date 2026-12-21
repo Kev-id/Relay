@@ -6,6 +6,7 @@ import json
 import pytest
 
 from relay.core.blueprint import presets
+from relay.core.review import review_flow
 from relay.core.runtime import Runtime
 from relay.core.state import Store
 from relay.core.turn import Selection
@@ -123,3 +124,50 @@ def test_template_takes_typed_goal_and_supplement(runtime, tmp_path, monkeypatch
     assert runtime.project_busy(str(tmp_path / "nested"))
     assert runtime.project_busy(str(tmp_path.parent))
     assert not runtime.project_busy(str(tmp_path.parent / "other-project"))
+
+
+@pytest.mark.parametrize("action", ["plan", "consult"])
+def test_soft_delete_invalidates_inflight_response(runtime, action):
+    run = runtime.session(controller=Target(provider="mock"))
+    runtime.providers.on_request = lambda: runtime.store.organize(run.id, deleted=True)
+    with pytest.raises(RelayError, match="已被修改或删除"):
+        asyncio.run(getattr(runtime, action)(run.id, "检查清单"))
+    assert runtime.store.trashed(run.id)
+    saved = runtime.store.get(run.id)
+    assert saved.job.flow is None
+    assert [line.role for line in saved.chat] == ["user"]
+
+
+@pytest.fixture()
+def read_only_flow():
+    target = Target(provider="mock")
+    return review_flow([target, target], target)
+
+
+def test_prepared_run_is_only_saved_on_launch(runtime, read_only_flow):
+    run = runtime.session(controller=Target(provider="mock"))
+    runtime.edit_plan(run.id, read_only_flow)
+    prepared = runtime.sessions.prepare_run(run.id, "临时目标")
+    assert prepared.job.template == "pipeline" and prepared.job.question == "临时目标"
+    assert runtime.store.get(run.id).job.template == "draft"
+    assert not runtime.active
+    runtime.store.organize(run.id, deleted=True)
+    with pytest.raises(RelayError, match="已删除"):
+        runtime.begin(run.id, "禁止启动")
+
+
+@pytest.mark.parametrize("stop", ["shutdown", "cancel"])
+def test_stop_before_first_scheduler_tick(runtime, read_only_flow, stop):
+    async def scenario():
+        draft = runtime.session(controller=Target(provider="mock"))
+        runtime.edit_plan(draft.id, read_only_flow)
+        run = runtime.begin(draft.id, "立即停止")
+        if stop == "shutdown":
+            await runtime.shutdown()
+        else:
+            await runtime.change(run.id, "cancel")
+        assert not runtime.active and not runtime.live
+        assert run.status == runtime.store.get(run.id).status == "cancelled"
+        assert not runtime.providers.requests
+
+    asyncio.run(scenario())

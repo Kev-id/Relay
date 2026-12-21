@@ -1,11 +1,12 @@
 """总控随对话分配任务。只在明确授权后启动工作者，不轮询模型。"""
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 
-from ...providers import RelayError, Target, unavailable
+from ...providers import Providers, RelayError, Target, unavailable
 from ..drafts import preview_message, record_goal
-from ..sessions.models import ChatLine, Run
+from ..sessions.models import ChatLine, Run, RunStore
 from ..turn import Turn, checked_files
 from . import protocol
 from .git import Branches
@@ -14,9 +15,18 @@ from .runner import Worker
 
 
 class Teams:
-    def __init__(self, runtime):
-        self.runtime = runtime
-        self.store = runtime.store
+    def __init__(
+        self,
+        store: RunStore,
+        providers: Providers,
+        *,
+        pool: asyncio.Semaphore,
+        project_busy: Callable[[str], bool],
+    ):
+        self.store = store
+        self.providers = providers
+        self.pool = pool
+        self.project_busy = project_busy
         self.live: dict[str, Run] = {}
         self.workers: dict[tuple[str, int], Worker] = {}
         self.tasks: set[asyncio.Task] = set()
@@ -33,7 +43,7 @@ class Teams:
         self.store.save(run)
 
     def resolve(self, target):
-        backend = self.runtime.providers.resolve(target)
+        backend = self.providers.resolve(target)
         return target.model_copy(update={"model": target.model or backend.model})
 
     async def talk(self, key: str, turn: Turn, progress=None, preview=None):
@@ -60,7 +70,7 @@ class Teams:
             folder = await asyncio.to_thread(repo.verify, 0, head, clean=True)
             if files:
                 await asyncio.to_thread(checked_files, str(folder), files)
-        catalog = getattr(self.runtime.providers, "backends", {})
+        catalog = getattr(self.providers, "backends", {})
         available = {
             name: backend.label
             for name, backend in catalog.items()
@@ -89,8 +99,8 @@ class Teams:
                 preview(text)
 
         usage = []
-        async with self.runtime.pool:
-            raw = await self.runtime.providers.ask(
+        async with self.pool:
+            raw = await self.providers.ask(
                 target,
                 protocol.LEAD,
                 prompt,
@@ -265,7 +275,7 @@ class Teams:
     def _start(self, run, items, action, base):
         key = run.id
         team = run.team
-        if key not in self.live and self.runtime.project_busy(run.job.project):
+        if key not in self.live and self.project_busy(run.job.project):
             raise RelayError("该项目已有运行中的任务，请稍后再试")
         active = [w for w in team.work if w.phase in ACTIVE]
         for item in items:
