@@ -1,0 +1,20 @@
+# 由各 CLI 管理登录、工具和模型。可在 agents.local.toml 添加同一 CLI 的不同模型。
+[codex]
+label = "Codex CLI"
+kind = "codex"
+
+[claude]
+label = "Claude Code"
+kind = "claude"
+
+[agy]
+label = "Antigravity CLI"
+kind = "agy"
+
+[opencode]
+label = "OpenCode"
+kind = "opencode"
+
+[gemini]
+label = "Gemini CLI"
+kind = "gemini"

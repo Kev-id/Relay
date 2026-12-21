@@ -1,0 +1,13 @@
+Relay
+Copyright 2026 Relay contributors
+
+The desktop application uses Lucide icons. The complete icon notices and
+license terms are in relay/static/icons/LICENSE.
+
+Design reference and acknowledgement
+AgentFlow
+Copyright 2025 Harun Yardimci
+Licensed under the Apache License, Version 2.0.
+https://github.com/harun-yardimci/agentflow
+
+Additional dependency notices are listed in THIRD_PARTY.md.

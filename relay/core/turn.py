@@ -1,0 +1,65 @@
+"""一次发送的不可变快照。队列里只保存相对路径，出队时重新验证文件。"""
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..providers import RelayError, Target
+from .blueprint import Blueprint
+from .state import Run
+from .team.models import Approval, Brief, Hash, Roster
+from .workspace import Workspace
+
+
+def checked_files(project: str, files) -> list[str]:
+    unique = list(dict.fromkeys(files))
+    if len(unique) > 32:
+        raise RelayError("最多选择 32 个附件")
+    if unique and not project:
+        raise RelayError("请先绑定工作区")
+    if unique:
+        root = Workspace(Path(project))
+        for name in unique:
+            if not root.path(name).is_file():
+                raise RelayError(f"附件不存在 · {name}")
+    return unique
+
+
+class Selection(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    target: Target | None = None
+    project: str = ""
+    files: tuple[str, ...] = Field(default=(), max_length=32)
+
+    @classmethod
+    def from_run(cls, run: Run):
+        return cls(
+            target=run.job.controller, project=run.job.project, files=tuple(run.job.files)
+        )
+
+
+class Turn(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["consult", "plan", "begin", "message", "template", "team"]
+    text: str
+    selection: Selection
+    flow: Blueprint | None = None
+    roster: Roster | None = None
+    brief: Brief | None = None
+    refine: int | None = None
+    proposal: Approval | None = None
+    verify_head: Hash | None = None
+
+    @property
+    def title(self) -> str:
+        return {
+            "consult": "对话",
+            "team": "自由协作",
+            "plan": "生成方案",
+            "begin": "开始运行",
+            "message": "补充要求",
+            "template": "应用模板",
+        }[self.kind]

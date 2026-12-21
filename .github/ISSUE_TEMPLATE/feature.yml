@@ -1,0 +1,22 @@
+name: Feature request · 功能建议
+description: Suggest a change to a specific Relay workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? · 想完成什么任务
+      description: "Describe the steps that are difficult today. Please use fictional data."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed interaction · 期望如何操作
+      description: "What should happen on screen, and when should Relay ask for approval?"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds you tried · 现有替代做法

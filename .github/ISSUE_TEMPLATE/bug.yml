@@ -1,0 +1,38 @@
+name: Bug report · 问题反馈
+description: Report a reproducible problem with Relay.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "请移除个人路径、密钥和模型原文。Please use a minimal synthetic example. Do not attach .relay files or raw CLI logs."
+  - type: input
+    id: versions
+    attributes:
+      label: Relay, Windows and CLI versions · 运行环境
+      placeholder: "0.11.0 / Windows 11 / CLI name and version"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen? · 出现位置
+      options:
+        - Free collaboration · 自由协作
+        - Planned workflow · 方案工作流
+        - Local agents · 本机 Agent
+        - Installation or another area · 安装或其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      description: "Include the task mode, relevant permissions and the smallest example that reproduces the issue."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior · 预期与实际结果
+    validations:
+      required: true
