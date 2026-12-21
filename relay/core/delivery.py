@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..providers import RelayError
-from .state import Run
+from .sessions.models import Run
 from .workspace import Change, Workspace, restore_checkpoint
 
 

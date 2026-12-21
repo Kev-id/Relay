@@ -4,7 +4,7 @@ import json
 
 from ...providers import RelayError
 from ..pipeline.models import structured
-from ..state import Run
+from ..sessions.models import Run
 from .models import ACTIVE, Dispatch, Verdict, Work, overlaps
 
 LEAD = """你是 Relay 自由协作总控。优先直接回答。用户点名其他 CLI、希望独立核查或工作可拆分时，提出可独立执行的委派。

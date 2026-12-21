@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 
 from ...providers import RelayError
-from ..state import ChatLine
+from ..sessions.models import ChatLine
 
 
 class Reply:

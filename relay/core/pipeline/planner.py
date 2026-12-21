@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from ...providers import Providers, RelayError, Target, unavailable
 from ..blueprint import Blueprint
-from ..state import MAX_NODES, MAX_PARALLEL, Report
+from ..sessions.models import MAX_NODES, MAX_PARALLEL, Report
 from .models import structured
 from .prompts import COLLABORATION
 

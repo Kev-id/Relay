@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ...providers import RelayError, Target, unavailable
 from ..drafts import preview_message, record_goal
-from ..state import ChatLine, Run
+from ..sessions.models import ChatLine, Run
 from ..turn import Turn, checked_files
 from . import protocol
 from .git import Branches

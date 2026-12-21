@@ -8,7 +8,7 @@ from ..providers import RelayError
 from .blueprint import Blueprint
 from .pipeline.models import structured
 from .pipeline.prompts import COLLABORATION
-from .state import ChatLine, Run
+from .sessions.models import ChatLine, Run
 from .turn import checked_files
 
 CONSULT = (

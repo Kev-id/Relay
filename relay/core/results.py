@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .recovery import OMITTED
 from .retrospective import retrospective
-from .state import Run, Step
+from .sessions.models import Run, Step
 
 
 @dataclass(frozen=True)

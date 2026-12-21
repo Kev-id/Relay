@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..providers import RelayError, Target
 from .blueprint import Blueprint
-from .state import Run
+from .sessions.models import Run
 from .team.models import Approval, Brief, Hash, Roster
 from .workspace import Workspace
 

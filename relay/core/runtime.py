@@ -11,7 +11,16 @@ from .drafts import CONSULT, draft_prompt, parse_consult, preview_message, recor
 from .pipeline import Pipeline, plan_graph
 from .pipeline.reply import Reply
 from .recovery import omit_failed
-from .state import MAX_NODES, MAX_PARALLEL, MAX_WAKES, ChatLine, Job, Run, Store, Supervision
+from .sessions.models import (
+    MAX_NODES,
+    MAX_PARALLEL,
+    MAX_WAKES,
+    ChatLine,
+    Job,
+    Run,
+    RunStore,
+    Supervision,
+)
 from .team.models import Team
 from .team.service import Teams
 from .turn import Selection, checked_files
@@ -25,7 +34,7 @@ def describe(exc: Exception) -> str:
 
 
 class Runtime:
-    def __init__(self, store: Store, providers: Providers):
+    def __init__(self, store: RunStore, providers: Providers):
         self.store = store
         self.providers = providers
         self.active: dict[str, asyncio.Task] = {}

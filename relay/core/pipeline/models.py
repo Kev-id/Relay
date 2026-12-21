@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from ..state import MAX_NODES
+from ..sessions.models import MAX_NODES
 
 
 def structured(text: str) -> dict:

@@ -5,7 +5,7 @@ import json
 import time
 from collections.abc import Callable
 
-from ..core.state import Role, Run, Step
+from ..core.sessions.models import Role, Run, Step
 from ..providers import Providers, RelayError
 from . import demo, experiment
 

@@ -2,7 +2,7 @@
 
 from .blueprint import ReviewTrigger
 from .progress import Progress
-from .state import Run
+from .sessions.models import Run
 
 
 def _short(text: str, limit: int = 180) -> str:

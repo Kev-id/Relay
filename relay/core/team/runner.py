@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from ...providers import RelayError
-from ..state import ChatLine, Run
+from ..sessions.models import ChatLine, Run
 from ..turn import checked_files
 from . import protocol
 from .git import Branches
