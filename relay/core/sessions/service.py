@@ -40,19 +40,18 @@ class Sessions:
         self.store = store
         self.providers = providers
 
-    def prepare(self, job: Job):
+    def prepare(self, job: Job) -> None:
         """校验节点、补齐默认模型。启动前和草稿出方案时共用。"""
+        targets = []
         if job.flow:
             if len(job.flow.nodes) > MAX_NODES:
                 raise RelayError(f"节点不能超过 {MAX_NODES} 个，请精简流程")
             job.flow.parallel = min(job.flow.parallel, MAX_PARALLEL)
-            for node in job.flow.nodes:
-                backend = self.providers.resolve(node.target)
-                node.target.model = node.target.model or backend.model
+            targets.extend(node.target for node in job.flow.nodes)
         if job.controller:
-            backend = self.providers.resolve(job.controller)
-            job.controller.model = job.controller.model or backend.model
-        for target in job.roles.values():
+            targets.append(job.controller)
+        targets.extend(job.roles.values())
+        for target in targets:
             backend = self.providers.resolve(target)
             target.model = target.model or backend.model
 
