@@ -1,6 +1,6 @@
 """新会话和历史会话共用同一个输入框。输入的所有权始终属于当前会话。"""
 
-from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QPainter, QTextCursor
 from PySide6.QtWidgets import (
     QFrame,
@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ...core.team.models import PHASES
 from .. import theme
+from ..labels import PHASES
 from ..widgets.common import ProgressRow
 from ..widgets.motion import ActionButton
 from .attachments import Attachments
@@ -146,6 +146,9 @@ class ComposerBar(QFrame):
         self.setAcceptDrops(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.mode = "idle"
+        self._free = False
+        self._team = None
+        self._flow = None
         self.input = ComposerInput()
         self.input.installEventFilter(self)
         self.input.submitted.connect(self.submit)
@@ -156,23 +159,39 @@ class ComposerBar(QFrame):
         self.progress.setObjectName("Generation")
         self.progress.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.progress.layout().setContentsMargins(10, 4, 4, 4)
-        self.progress.cancel_button.setText("停止")
+        self.progress.cancel_button.setText(self.tr("Stop"))
         theme.set_icon(self.progress.cancel_button, "square", theme.ACCENT_DARK, 13)
         self.progress.label.setTextFormat(Qt.TextFormat.PlainText)
         self.progress.cancel.connect(self.cancel)
-        self.project = tool("绑定工作区", "folder-open", "选择工作区")
-        self.model = tool("模型", "cpu", "选择总控模型", choice=True)
-        self.depth = tool("默认", "brain", "思考深度", choice=True)
+        self.project = tool(
+            self.tr("Bind workspace"),
+            "folder-open",
+            self.tr("Choose a workspace folder"),
+        )
+        self.model = tool(self.tr("Model"), "cpu", "", choice=True)
+        self.depth = tool(self.tr("Default"), "brain", "", choice=True)
         self.depth.clicked.connect(self.depth_requested)
         self.depth_supported = False
-        self.attach = tool("", "paperclip", "选择优先查阅的项目文件，向 Agent 传递相对路径")
+        self.attach = tool(
+            "",
+            "paperclip",
+            self.tr("Pick project files to consult first, passing relative paths to the agent"),
+        )
         self.attach.clicked.connect(self.attach_requested)
         self.model.clicked.connect(self.model_requested)
-        self.template = tool("模板", "layout-template", "套用工作流模板")
+        self.template = tool(
+            self.tr("Templates"),
+            "layout-template",
+            self.tr("Apply a workflow template"),
+        )
         self.template.clicked.connect(self.template_requested)
-        self.assign = tool("任务指派", "git-branch", "选择一个 CLI，先请总控完善提示词")
+        self.assign = tool(
+            self.tr("Assign task"),
+            "git-branch",
+            self.tr("Pick a CLI; the lead agent refines the prompt first"),
+        )
         self.assign.setObjectName("Plan")
-        self.dismiss_brief = tool("", "x", "结束当前指派讨论")
+        self.dismiss_brief = tool("", "x", self.tr("End the current assignment discussion"))
         self.assign.hide()
         self.dismiss_brief.hide()
         self.team_progress = QLabel()
@@ -182,16 +201,24 @@ class ComposerBar(QFrame):
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
         )
         self.team_progress.hide()
-        self.prompts = tool("提示词库", "save", "保存、搜索与插入常用提示词")
+        self.prompts = tool(
+            self.tr("Prompt library"),
+            "save",
+            self.tr("Save, search and insert reusable prompts"),
+        )
         self.prompts.clicked.connect(self._open_prompts)
-        self.plan = tool("生成方案", "workflow", "用输入与对话生成可编辑的工作流")
+        self.plan = tool(
+            self.tr("Generate plan"),
+            "workflow",
+            self.tr("Turn the input and chat into an editable workflow"),
+        )
         self.plan.setObjectName("Plan")
         self.plan.clicked.connect(self.plan_requested)
         self.send_button = ActionButton()
         self.send_button.setObjectName("Send")
         self.send_button.setFixedSize(34, 34)
-        self.send_button.setAccessibleName("发送")
-        self.send_button.setToolTip("Enter 发送，Shift+Enter 换行")
+        self.send_button.setAccessibleName(self.tr("Send"))
+        self.send_button.setToolTip(self.tr("Enter to send · Shift+Enter for a new line"))
         theme.set_icon(self.send_button, "arrow-up", "#ffffff", 18)
         self.send_button.clicked.connect(self.submit)
         self.bottom = QHBoxLayout()
@@ -222,12 +249,48 @@ class ComposerBar(QFrame):
         box.addWidget(self.attachments)
         box.addWidget(self.input)
         box.addLayout(self.bottom)
-        self.model_label = "模型"
+        self.model_label = ""
         self.model_short = ""
-        self.project_label = "绑定工作区"
+        self.project_name = ""
+        self.project_path = ""
+        self.depth_label = ""
+        self.project_label = ""
         self.has_plan = False
-        self.draft_hint = "描述任务，或输入 / 查看快捷命令…"
+        self.draft_hint = ""
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
         self.set_mode("idle")
+
+    def retranslate(self):
+        self.progress.cancel_button.setText(self.tr("Stop"))
+        self.project_label = self.project_name or self.tr("Bind workspace")
+        if not self.model_label:
+            self.model_label = self.tr("Model")
+        else:
+            self.model.setToolTip(self.model_label)
+        if self.attachments.files:
+            self.attach.setText(str(len(self.attachments.files)))
+            self.attach.setToolTip("\n".join(self.attachments.files))
+        self.template.setToolTip(self.tr("Apply a workflow template"))
+        self.prompts.setToolTip(self.tr("Save, search and insert reusable prompts"))
+        self.assign.setToolTip(self.tr("Pick a CLI; the lead agent refines the prompt first"))
+        self.dismiss_brief.setToolTip(self.tr("End the current assignment discussion"))
+        self.send_button.setAccessibleName(self.tr("Send"))
+        self.send_button.setToolTip(self.tr("Enter to send · Shift+Enter for a new line"))
+        if self.depth_label:
+            self.depth.setToolTip(self.tr("Reasoning effort · {}").format(self.depth_label))
+        self.describe_goal(self._flow)
+        self._refresh_hint()
+        self.set_team(self._free, self._team)
+        if self.busy():
+            self.send_button.setToolTip(self.tr("Add to queue · Enter"))
+            self.send_button.setAccessibleName(self.tr("Add to queue"))
+            if self.mode == "draft":
+                self.input.setPlaceholderText(
+                    self.tr("Keep typing; press Enter to add to the queue…")
+                )
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls() and self.input.canInsertFromMimeData(event.mimeData()):
@@ -256,9 +319,9 @@ class ComposerBar(QFrame):
     def _labels(self):
         narrow = self.isVisible() and self.width() < 690
         tiny = narrow and self.width() < 525
-        self.assign.setText("" if tiny else "任务指派")
-        self.template.setText("" if narrow else "模板")
-        self.prompts.setText("" if narrow else "提示词库")
+        self.assign.setText("" if tiny else self.tr("Assign task"))
+        self.template.setText("" if narrow else self.tr("Templates"))
+        self.prompts.setText("" if narrow else self.tr("Prompt library"))
         width = self.width() if self.isVisible() else 780
         model_width = (
             max(88, min(210, width - 636)) if not narrow else max(75, min(154, width - 519))
@@ -275,12 +338,21 @@ class ComposerBar(QFrame):
                 if tiny
                 else button.fontMetrics().elidedText(label, Qt.TextElideMode.ElideMiddle, limit)
             )
-        self.plan.setText("" if tiny else ("重新规划" if self.has_plan else "生成方案"))
+        self.plan.setText(
+            ""
+            if tiny
+            else (self.tr("Regenerate plan") if self.has_plan else self.tr("Generate plan"))
+        )
 
     def set_project(self, name: str, path: str):
-        self.project_label = name or "绑定工作区"
+        self.project_name = name
+        self.project_path = path
+        self.project_label = name or self.tr("Bind workspace")
         self.project.setToolTip(
-            (path + "\n" if path else "") + "绑定后，Agent 可在该目录自主查阅项目文件"
+            (path + "\n" if path else "")
+            + self.tr(
+                "Once bound, agents can consult project files in this folder on their own"
+            )
         )
         self._labels()
 
@@ -308,17 +380,21 @@ class ComposerBar(QFrame):
         self.model.setVisible(mode != "idle")
         self.prompts.setVisible(mode != "idle")
         self.depth.setVisible(mode == "draft" and self.depth_supported)
-        self.input.setPlaceholderText(
-            {
-                "idle": "当前会话只支持查看",
-                "draft": "描述任务，或输入 / 查看快捷命令…",
-                "running": "补充要求，或询问当前进度…",
-                "done": "继续追问，或提出新的修改要求…",
-            }[mode]
-        )
+        self._refresh_hint()
         self._enable()
 
+    def _refresh_hint(self):
+        self.input.setPlaceholderText(
+            {
+                "idle": self.tr("This conversation is read-only"),
+                "draft": self.draft_hint,
+                "running": self.tr("Add requirements or ask about the progress…"),
+                "done": self.tr("Ask a follow-up, or request further changes…"),
+            }[self.mode]
+        )
+
     def set_team(self, free, team):
+        self._free, self._team = free, team
         self.assign.setVisible(free)
         self.template.setVisible(not free and self.mode == "draft")
         self.plan.setVisible(not free and self.mode == "draft")
@@ -326,18 +402,24 @@ class ComposerBar(QFrame):
         working = []
         if team:
             working = [
-                f"#{w.number} {w.author.provider} · {PHASES[w.phase]}"
+                f"#{w.number} {w.author.provider} · "
+                + QCoreApplication.translate("labels", PHASES[w.phase])
                 for w in team.work
                 if w.active
             ]
         if brief:
-            working.insert(0, f"正在和总控完善交给 {brief.provider} 的任务")
+            working.insert(
+                0,
+                self.tr("Refining the task for {} with the lead agent").format(brief.provider),
+            )
         self.dismiss_brief.setVisible(bool(brief))
         self.team_progress.setVisible(bool(working))
         self.team_progress.setText("     ".join(working))
         self.team_progress.setToolTip("\n".join(working))
         if free:
-            self.draft_hint = "直接和总控聊，或说「让另一个 CLI 帮我检查…」"
+            self.draft_hint = self.tr(
+                'Chat with the lead agent directly, or say "have another CLI double-check…"'
+            )
             if not self.busy():
                 self.input.setPlaceholderText(self.draft_hint)
         self._labels()
@@ -347,53 +429,64 @@ class ComposerBar(QFrame):
         self._labels()
 
     def describe_goal(self, flow):
+        self._flow = flow
         examples = {
-            "联合评审": "输入想比较的问题或备选方案",
-            "数模竞赛": "附上题目和数据，说明建模目标",
-            "调研与写作": "说明主题、读者和交付格式",
-            "开发与评审": "描述功能和验收条件",
-            "直接处理": "写明要改的文件与预期结果",
-            "深度评审": "描述需要审查的方案与约束",
+            "联合评审": self.tr("Describe what to compare or the options to weigh"),
+            "数模竞赛": self.tr("Attach the problem and data, and state the modeling goal"),
+            "调研与写作": self.tr("State the topic, audience and deliverable format"),
+            "开发与评审": self.tr("Describe the feature and acceptance criteria"),
+            "直接处理": self.tr("Name the files to change and the expected result"),
+            "深度评审": self.tr("Describe the plan to review and its constraints"),
         }
         self.draft_hint = (
-            (examples.get(flow.name, "描述本次任务") + "，然后点「开始运行」")
+            self.tr('{}, then click "Run workflow"').format(
+                examples.get(flow.name, self.tr("Describe this task"))
+            )
             if flow
-            else "描述任务，或输入 / 查看快捷命令…"
+            else self.tr("Describe the task, or type / for quick commands…")
         )
 
     def set_model(self, text: str, short=""):
         self.model_short = short
-        self.model_label = text or "选择模型"
+        self.model_label = text or self.tr("Choose a model")
         self.model.setToolTip(self.model_label)
         self._labels()
 
     def set_depth(self, label, supported):
         self.depth_supported = supported
+        self.depth_label = label
         self.depth.setText(label)
-        self.depth.setToolTip("思考深度 · " + label)
+        self.depth.setToolTip(self.tr("Reasoning effort · {}").format(label))
         self.depth.setVisible(self.mode == "draft" and supported)
 
     def set_files(self, files):
         self.attachments.show_files(files if self.mode == "draft" else ())
         self.attach.setText(str(len(files)) if files else "")
-        self.attach.setToolTip("\n".join(files) or "添加文件，发送时将提供给所选模型")
+        self.attach.setToolTip(
+            "\n".join(files)
+            or self.tr("Add files; they are provided to the selected model when you send")
+        )
 
     def set_busy(self, busy: bool, text: str = "", *, started=0.0):
         if busy:
             if self.busy() and started == self.progress.started:
                 self.progress.stage(text)
             else:
-                self.progress.start(text or "处理中", started=started)
+                self.progress.start(text or self.tr("Processing"), started=started)
         else:
             self.progress.stop()
         if self.mode == "draft":
             self.input.setPlaceholderText(
-                "继续输入，回车加入队列…" if busy else self.draft_hint
+                self.tr("Keep typing; press Enter to add to the queue…")
+                if busy
+                else self.draft_hint
             )
         self.send_button.setToolTip(
-            "加入队列 · Enter" if busy else "Enter 发送，Shift+Enter 换行"
+            self.tr("Add to queue · Enter")
+            if busy
+            else self.tr("Enter to send · Shift+Enter for a new line")
         )
-        self.send_button.setAccessibleName("加入队列" if busy else "发送")
+        self.send_button.setAccessibleName(self.tr("Add to queue") if busy else self.tr("Send"))
         self._enable()
 
     def _enable(self):

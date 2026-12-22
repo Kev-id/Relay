@@ -30,13 +30,13 @@ class CommandPalette(QDialog):
 
     def __init__(self, commands: list[Command], parent=None):
         super().__init__(parent)
-        self.setWindowTitle("快捷命令")
+        self.setWindowTitle(self.tr("Quick commands"))
         self.setModal(True)
         self.resize(460, 380)
         self.commands = commands
 
         self.input = QLineEdit()
-        self.input.setPlaceholderText("输入命令名称…")
+        self.input.setPlaceholderText(self.tr("Type a command…"))
         self.input.setObjectName("SessionSearch")
         self.input.setClearButtonEnabled(True)
         self.input.textChanged.connect(self._filter)
@@ -48,7 +48,7 @@ class CommandPalette(QDialog):
         self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.list.itemActivated.connect(self._execute)
 
-        hint = QLabel("↑ ↓ 选择 · Enter 执行 · Esc 关闭")
+        hint = QLabel(self.tr("↑ ↓ to select · Enter to run · Esc to close"))
         hint.setObjectName("Muted")
 
         box = QVBoxLayout(self)

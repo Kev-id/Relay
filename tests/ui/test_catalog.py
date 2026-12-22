@@ -22,13 +22,13 @@ from .test_conversation import session
 
 def test_model_menu_survives_native_service_popup(window, app, monkeypatch):
     monkeypatch.setattr("relay.ui.settings.quick_picker.unavailable", lambda _: "")
-    window.backends["deepseek"] = Backend(
+    window.models.backends["deepseek"] = Backend(
         label="DeepSeek",
         kind="opencode",
     )
     window.composer.model.click()
     QTest.qWait(185)
-    menu = window.quick_menu
+    menu = window.models.quick_menu
     scope = menu.scope
     view = scope.view()
     QTest.mouseClick(scope, Qt.MouseButton.LeftButton)
@@ -44,8 +44,8 @@ def test_model_menu_survives_native_service_popup(window, app, monkeypatch):
     assert menu.choices.count() > 1
     row = menu.choices.visualItemRect(menu.choices.item(1))
     QTest.mouseClick(menu.choices.viewport(), Qt.MouseButton.LeftButton, pos=row.center())
-    assert window.default_target().provider == "deepseek"
-    assert window.default_target().model == "deepseek/deepseek-flash"
+    assert window.models.default_target().provider == "deepseek"
+    assert window.models.default_target().model == "deepseek/deepseek-flash"
     assert not window.bridge.turns
 
 
@@ -68,9 +68,9 @@ def test_codex_cache_shared_by_all_pickers_and_hidden_models_are_filtered(
         )
     )
     model = Target(provider="codex")
-    services = window.backends
-    window.open_model_picker()
-    menu = window.quick_menu
+    services = window.models.backends
+    window.models.open_model_picker()
+    menu = window.models.quick_menu
     menu.scope.setCurrentIndex(menu.scope.findData("codex"))
     visible = [menu.choices.item(i).text() for i in range(menu.choices.count())]
     assert any("local-fast" in text for text in visible)
@@ -140,13 +140,13 @@ def test_readonly_word_preview_attaches_to_draft_and_updates_run_preview(window,
     assert not card.preview.isHidden()
     data = sample_word()
     (tmp_path / NAME).write_bytes(data)
-    window.open_file(NAME)
-    editor = window.editors[tmp_path / NAME]
+    window.workspace.open_file(NAME)
+    editor = window.workspace.editors[tmp_path / NAME]
     assert editor.edit.isReadOnly() and not editor.save_button.isEnabled()
     assert "交通流量" in editor.edit.toPlainText()
     editor.attach.click()
     app.processEvents()
-    assert window.selection().files == (NAME,)
+    assert window.models.selection().files == (NAME,)
     assert (tmp_path / NAME).read_bytes() == data
     assert any(NAME in item.text() for item in card.preview.findChildren(QLabel))
     assert not window.bridge.turns
@@ -154,10 +154,10 @@ def test_readonly_word_preview_attaches_to_draft_and_updates_run_preview(window,
 
 def test_home_scenarios_use_selected_agent_model_and_depth(window, monkeypatch):
     monkeypatch.setattr("relay.providers.base.cli_command", lambda _: ["stub"])
-    window.backends["oc"] = Backend(label="OpenCode", kind="opencode")
+    window.models.backends["oc"] = Backend(label="OpenCode", kind="opencode")
     selected = Target(provider="oc", model="deepseek/demo", reasoning="high")
-    window.choose_target(selected)
-    flows = window.builtin_flows()
+    window.models.choose_target(selected)
+    flows = window.templates.builtin_flows()
     for flow in flows:
         for node in flow.nodes:
             if node.target.provider == "oc":
@@ -168,12 +168,12 @@ def test_home_scenarios_use_selected_agent_model_and_depth(window, monkeypatch):
 def test_non_previewable_attachment_still_routes_to_native_agent(window, tmp_path, app):
     session(window, tmp_path)
     (tmp_path / "photo.bin").write_bytes(b"\0\1")
-    window.open_file("photo.bin")
-    editor = window.editors[tmp_path / "photo.bin"]
+    window.workspace.open_file("photo.bin")
+    editor = window.workspace.editors[tmp_path / "photo.bin"]
     assert editor.edit.isReadOnly() and not editor.attach.isHidden()
     editor.attach.click()
     app.processEvents()
-    assert window.selection().files == ("photo.bin",)
+    assert window.models.selection().files == ("photo.bin",)
 
 
 def test_agent_alias_can_be_removed_without_touching_old_api_config(app, data_dir, monkeypatch):

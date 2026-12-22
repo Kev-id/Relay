@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from relay import config
 from relay.core.state import Store
+from relay.i18n import activate as activate_language
 from relay.providers import Backend
 from relay.ui.theme import apply_theme
 from relay.ui.window import MainWindow
@@ -18,9 +19,12 @@ from .support import Stub
 
 @pytest.fixture(scope="session")
 def app():
-    # 整个桌面进程只应用一次主题。切换测试模块不需要重新排版所有存活控件。
+    # One theme application per test process; modules do not re-polish widgets.
     application = QApplication.instance() or QApplication([])
     apply_theme(application)
+    # Existing assertions use the English source texts. Language-switch tests
+    # activate Chinese explicitly and restore English afterwards.
+    activate_language(application, "en")
     yield application
 
 
@@ -36,7 +40,7 @@ def data_dir(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def window(app, data_dir, tmp_path, monkeypatch):
-    monkeypatch.setattr("relay.ui.shell.model_actions.unavailable", lambda _: "")
+    monkeypatch.setattr("relay.ui.shell.controllers.models.unavailable", lambda _: "")
     backend = Backend(label="Codex", kind="codex")
     window = MainWindow(Store(data_dir / "runs.sqlite3"), Stub(), {"codex": backend})
     window.show()

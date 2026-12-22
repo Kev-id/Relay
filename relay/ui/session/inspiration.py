@@ -29,12 +29,12 @@ class InspirationBox(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("灵感收集箱")
+        self.setWindowTitle(self.tr("Inspiration inbox"))
         self.resize(600, 500)
         self.entries: list[dict] = []
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("搜索收藏的内容")
+        self.search.setPlaceholderText(self.tr("Search saved items"))
         self.search.setObjectName("SessionSearch")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._reload)
@@ -45,8 +45,10 @@ class InspirationBox(QDialog):
         self.list.itemDoubleClicked.connect(self._copy_item)
 
         self.empty = QLabel(
-            "还没有收集的内容。\n在回复里选中一段文字，右键「收集到灵感箱」，"
-            "或者悬停回复点收藏按钮。"
+            self.tr(
+                'Nothing collected yet.\nSelect text in a reply and choose "Save to inbox", '
+                "or hover a reply and click the save button."
+            )
         )
         self.empty.setObjectName("Muted")
         self.empty.setWordWrap(True)
@@ -55,15 +57,15 @@ class InspirationBox(QDialog):
         self.count = QLabel()
         self.count.setObjectName("Muted")
 
-        self.copy_all = ActionButton("复制全部")
+        self.copy_all = ActionButton(self.tr("Copy all"))
         self.copy_all.setObjectName("Tool")
         theme.set_icon(self.copy_all, "copy", theme.MUTED, 14)
         self.copy_all.clicked.connect(self._copy_all)
-        self.export_button = ActionButton("导出 Markdown")
+        self.export_button = ActionButton(self.tr("Export Markdown"))
         self.export_button.setObjectName("Tool")
         theme.set_icon(self.export_button, "download", theme.MUTED, 14)
         self.export_button.clicked.connect(self._export)
-        self.delete_button = ActionButton("删除选中")
+        self.delete_button = ActionButton(self.tr("Delete selected"))
         self.delete_button.setObjectName("Tool")
         theme.set_icon(self.delete_button, "trash", theme.MUTED, 14)
         self.delete_button.clicked.connect(self._delete)
@@ -76,7 +78,7 @@ class InspirationBox(QDialog):
         tools.addWidget(self.export_button)
         tools.addWidget(self.delete_button)
 
-        close = ActionButton("关闭")
+        close = ActionButton(self.tr("Close"))
         close.setObjectName("Primary")
         theme.set_icon(close, "x", "#ffffff", 15)
         close.clicked.connect(self.close)
@@ -111,12 +113,14 @@ class InspirationBox(QDialog):
         self.list.clear()
         for entry in visible:
             item = QListWidgetItem(
-                f"{_excerpt(entry.get('text', ''))}  —  来自 {entry.get('source') or 'Relay'}"
+                self.tr("{}  —  from {}").format(
+                    _excerpt(entry.get("text", "")), entry.get("source") or "Relay"
+                )
             )
             item.setData(Qt.ItemDataRole.UserRole, entry.get("id"))
             item.setToolTip(entry.get("text", ""))
             self.list.addItem(item)
-        self.count.setText(f"{len(visible)} 条")
+        self.count.setText(self.tr("{} items").format(len(visible)))
         empty = not visible
         self.list.setVisible(not empty)
         self.empty.setVisible(empty)
@@ -145,7 +149,10 @@ class InspirationBox(QDialog):
 
     def _export(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出灵感收集", "灵感收集.md", "Markdown 文档 (*.md)"
+            self,
+            self.tr("Export inspiration"),
+            "Inspiration.md",
+            self.tr("Markdown files (*.md)"),
         )
         if not path:
             return
@@ -153,7 +160,7 @@ class InspirationBox(QDialog):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(bookmarks.to_markdown(self._visible()))
         except OSError as exc:
-            QMessageBox.warning(self, "导出失败", str(exc))
+            QMessageBox.warning(self, self.tr("Export failed"), str(exc))
 
     def _delete(self):
         for entry in self._selected():

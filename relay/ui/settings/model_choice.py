@@ -17,7 +17,7 @@ class ModelChoice(QComboBox):
         self.setMinimumContentsLength(10)
         self.lineEdit().setMaxLength(128)
         self.lineEdit().setClearButtonEnabled(True)
-        self.lineEdit().setPlaceholderText("默认模型或输入 ID")
+        self.lineEdit().setPlaceholderText(self.tr("Default model or type an ID"))
         self.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         self.completer().setFilterMode(Qt.MatchFlag.MatchContains)
         self.completer().setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -26,15 +26,19 @@ class ModelChoice(QComboBox):
         names, source = catalogue(backend)
         with QSignalBlocker(self):
             self.clear()
-            self.addItem("默认", "")
+            self.addItem(self.tr("Default"), "")
             self.addItems(valid_ids([current, *names]))
             self.setCurrentIndex(0)
             self.setEditText(current)
-        self.setToolTip(source + "。可直接输入 ID，留空使用服务默认值。")
+        self.setToolTip(
+            "{}\n{}".format(
+                source, self.tr("Type an ID directly, or leave empty for the service default.")
+            )
+        )
 
     def text(self):
         name = self.currentText().strip()
-        return "" if name == "默认" else name
+        return "" if name == self.tr("Default") else name
 
     def setText(self, text):
         self.setEditText(text)

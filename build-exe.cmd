@@ -8,7 +8,7 @@ if errorlevel 1 goto :fail
 ".venv\Scripts\pyinstaller.exe" --noconfirm --clean relay.spec
 if errorlevel 1 goto :fail
 echo.
-echo Built dist\Relay-0.11.exe
+echo Built dist\Relay-0.12.exe
 exit /b 0
 
 :fail

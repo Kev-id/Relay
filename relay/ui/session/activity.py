@@ -1,11 +1,11 @@
 """对话里的任务进度。默认呈现当前动作，按需查看所有分支。"""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QCoreApplication, Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 from ...core.progress import Progress
 from ...core.results import outputs
-from ...core.state import Run
+from ...core.sessions.models import Run
 from .. import theme
 from ..widgets.common import Dot, Elided, elapsed
 from ..widgets.motion import ActionButton
@@ -40,15 +40,19 @@ class StepLine(ActionButton):
 
     def refresh(self, step):
         state = step.state
-        text = theme.STATE_LABELS[state]
+        text = QCoreApplication.translate("labels", theme.STATE_LABELS[state])
         detail = step.source
         if state == "waiting":
             if step.reason == "原生执行确认":
-                text, detail = "待授权", "请求在项目中执行"
+                text = self.tr("Awaiting approval")
+                detail = self.tr("Requests to run in the project")
             elif step.question:
-                text, detail = "待回答", step.question
+                text, detail = self.tr("Awaiting an answer"), step.question
             else:
-                text, detail = "待确认", step.report.summary or step.source
+                text, detail = (
+                    self.tr("Awaiting confirmation"),
+                    (step.report.summary or step.source),
+                )
         elif step.error:
             detail = step.error
         elif state == "running":
@@ -82,9 +86,9 @@ class StatusCard(QFrame):
         self.message.setObjectName("Muted")
         self.key = ""
         self.button = ActionButton()
-        self.compare = ActionButton("对照")
+        self.compare = ActionButton(self.tr("Compare"))
         self.compare.setObjectName("Tool")
-        self.compare.setToolTip("并排阅读结果，也可导出报告")
+        self.compare.setToolTip(self.tr("Read the results side by side; export a report here"))
         self.compare.clicked.connect(self.compare_requested)
         self.answers = FinalAnswers()
         self.button.clicked.connect(
@@ -111,9 +115,9 @@ class StatusCard(QFrame):
         self.toggle.toggled.connect(self._list)
         self.stats = Elided()
         self.stats.setObjectName("Dim")
-        self.delivery = ActionButton("导出交付包")
+        self.delivery = ActionButton(self.tr("Export deliverables"))
         self.delivery.setObjectName("Tool")
-        self.delivery.setToolTip("选择要导出的答案与文件快照")
+        self.delivery.setToolTip(self.tr("Choose which answers and file snapshots to export"))
         theme.set_icon(self.delivery, "download", theme.ACCENT, 15)
         self.delivery.clicked.connect(self.delivery_requested)
         foot.addWidget(self.toggle)
@@ -129,29 +133,35 @@ class StatusCard(QFrame):
         self.key = p.focus(run)
         step = run.steps.get(self.key)
         self.dot.set_state(run.status)
-        title = theme.RUN_LABELS.get(run.status, run.status)
+        title = QCoreApplication.translate(
+            "labels", theme.RUN_LABELS.get(run.status, run.status)
+        )
         text = ""
-        label = "查看详情"
+        label = self.tr("View details")
         results = ()
         if run.status == "running":
-            title = "正在执行" if p.running else "正在汇总进度"
+            title = self.tr("Running") if p.running else self.tr("Wrapping up")
             title += f"   {len(p.finished) + len(p.skipped)} / {len(p.order)}"
             if p.running:
-                text = "、".join(run.steps[k].title for k in p.running)
+                text = ", ".join(run.steps[k].title for k in p.running)
                 if len(p.running) == 1 and step.activity:
                     text += " · " + step.activity[:120]
         elif p.failed:
-            title = step.title + "执行失败"
+            title = self.tr("{} failed").format(step.title)
             text = step.error[:300]
-            label = "查看并重试"
+            label = self.tr("Review and retry")
         elif p.waiting:
             title = step.title
             text = step.question or (
-                "需要你授权在项目中执行"
+                self.tr("Approve running in your project")
                 if step.reason == "原生执行确认"
-                else "请检查这个节点的输出，再决定是否继续。"
+                else self.tr("Review this node's output, then decide whether to continue.")
             )
-            label = "回答问题" if step.question else "查看并确认"
+            label = (
+                self.tr("Answer the question")
+                if step.question
+                else self.tr("Review and confirm")
+            )
         elif run.status == "completed" and step:
             results = p.final_outputs if run.job.flow else ()
             if not results:
@@ -160,11 +170,13 @@ class StatusCard(QFrame):
                 # 总控已逐字转述时，避免在相邻位置排版相同长文。
                 if run.chat[-1].text.strip() == step.text.strip():
                     results = ()
-            label = "查看输出"
+            label = self.tr("View output")
             if run.applied:
-                title += f"   ·   已修改 {len({c.path for c in run.applied})} 个文件"
+                title += self.tr("   ·   {} files modified").format(
+                    len({c.path for c in run.applied})
+                )
         if len(p.attention) > 1 or (p.attention and run.status == "running"):
-            title += f"   ·   {len(p.attention)} 项待处理"
+            title += self.tr("   ·   {} items need attention").format(len(p.attention))
         style = "Primary" if p.attention and run.status != "running" else "Tool"
         if self.button.objectName() != style:
             self.button.setObjectName(style)
@@ -188,7 +200,11 @@ class StatusCard(QFrame):
         expanded = self.toggle.isChecked()
         keys = tuple(k for k in p.order if k in self.run.steps)
         self.toggle.setVisible(bool(keys and self.run.job.flow))
-        self.toggle.setText("收起步骤" if expanded else f"查看步骤 · {len(keys)}")
+        self.toggle.setText(
+            self.tr("Collapse steps")
+            if expanded
+            else self.tr("View steps · {}").format(len(keys))
+        )
         # 保留正在操作的控件，刷新日志不会把鼠标下的按钮替换掉。
         if expanded:
             visible = keys
@@ -215,7 +231,7 @@ class StatusCard(QFrame):
             line.refresh(self.run.steps[key])
         stats = []
         if p.skipped:
-            stats.append(f"{len(p.skipped)} 跳过或关闭")
+            stats.append(self.tr("{} skipped or closed").format(len(p.skipped)))
         if self.run.tokens:
             stats.append(f"{self.run.tokens:,} tokens")
         self.stats.set_full("  ·  ".join(stats))

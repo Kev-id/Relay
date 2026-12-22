@@ -16,7 +16,7 @@ class FinalAnswers(QWidget):
         self.reply = None
         self.tools = None
         self.picker = QComboBox()
-        self.picker.setAccessibleName("选择最终结果")
+        self.picker.setAccessibleName(self.tr("Choose the final result"))
         self.picker.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
@@ -60,7 +60,9 @@ class FinalAnswers(QWidget):
         if self.key is None:
             return
         title, source, text = self.outputs[self.key]
-        label = Elided(f"{title} · {source}" if len(self.outputs) == 1 else "最终结果")
+        label = Elided(
+            f"{title} · {source}" if len(self.outputs) == 1 else self.tr("Final result")
+        )
         label.setStyleSheet(f"color:{theme.ACCENT};font-weight:600;font-size:13px;")
         self.reply = Reply(text, limit=360)
         self.tools = ReplyTools(self.reply, text, title=label, quote=False)

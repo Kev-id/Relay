@@ -12,9 +12,9 @@ from .support import build_run
 
 
 def test_unavailable_saved_service_is_not_replaced_implicitly(window):
-    assert window.default_target().provider == "codex"
-    window.state["controller"] = "missing"
-    assert window.default_target() is None
+    assert window.models.default_target().provider == "codex"
+    window.active.settings["controller"] = "missing"
+    assert window.models.default_target() is None
 
 
 def test_editing_node_preserves_role_and_clears_model_when_switching_services(app):
@@ -49,7 +49,7 @@ def test_long_edge_runs_outside_intermediate_card():
 def test_hidden_board_does_not_animate(window, tmp_path, app):
     run = build_run(tmp_path)
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.show_board(True)
     app.processEvents()
     card = window.board.cards["build"]
@@ -106,21 +106,21 @@ def test_results_dialog_can_search_copy_and_export_without_request_context(
 def test_session_metadata_filters_and_search(window, tmp_path):
     run = build_run(tmp_path)
     window.store.save(run)
-    window._organize(run.id, label="验证入口", pinned=True)
-    assert window.sessions.item(0).text() == "已置顶"
-    window.set_history_filter("待我处理")
+    window.history._organize(run.id, label="验证入口", pinned=True)
+    assert window.sessions.item(0).text() == "Pinned"
+    window.history.set_history_filter("attention")
     assert window.sessions.count() == 2
     window.sidebar.search.setText("找不到的标题")
     assert window.sessions.count() == 0
     window.sidebar.search.clear()
     run.status = "completed"
     window.store.save(run)
-    window.refresh_sessions()
+    window.history.refresh_sessions()
     assert window.sessions.count() == 0
-    window._organize(run.id, archived=True)
-    window.set_history_filter("全部会话")
+    window.history._organize(run.id, archived=True)
+    window.history.set_history_filter("all")
     assert window.sessions.count() == 0
-    window.set_history_filter("已归档")
+    window.history.set_history_filter("archived")
     assert window.sessions.item(1).text() == "验证入口"
 
 
@@ -128,7 +128,7 @@ def test_large_chat_reuses_rendered_messages_and_pages_earlier_text(window, app)
     run = Run(job=Job(template="draft"), status="draft")
     run.chat = [ChatLine(role="controller", text=str(i)) for i in range(100)]
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     app.processEvents()
     thread = window.thread
     views = thread.body.findChildren(QTextBrowser)
@@ -169,7 +169,7 @@ def test_failed_node_only_offers_retry_with_its_permissions(window, tmp_path):
     run.status = "failed"
     run.steps = {"build": Step(title="实现", source="codex", state="failed", error="超时")}
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.thread.result.button.click()
     assert window.panel.retry_with.isVisible()
     window.panel.primary.click()

@@ -102,9 +102,10 @@ class Sidebar(QWidget):
         head.setSpacing(10)
         brand = QLabel("Relay")
         brand.setObjectName("Brand")
-        new = ActionButton("新会话")
+        self.new_button = ActionButton(self.tr("New chat"))
+        new = self.new_button
         new.setObjectName("NewSession")
-        new.setToolTip("新建会话")
+        new.setToolTip(self.tr("Start a new chat"))
         theme.set_icon(new, "plus", theme.ACCENT_DARK, 17)
         new.clicked.connect(lambda _=False: self.new_session.emit())
         head.addWidget(brand)
@@ -119,8 +120,14 @@ class Sidebar(QWidget):
         self.modes = QButtonGroup(self)
         for index, (label, tip) in enumerate(
             [
-                ("自由协作", "直接聊天，按需指派 CLI"),
-                ("方案工作流", "选择模板或生成可视化工作流"),
+                (
+                    self.tr("Free Collaboration"),
+                    self.tr("Chat directly and assign CLIs as needed"),
+                ),
+                (
+                    self.tr("Workflows"),
+                    self.tr("Pick a template or generate a visual workflow"),
+                ),
             ]
         ):
             button = ActionButton(label)
@@ -144,16 +151,16 @@ class Sidebar(QWidget):
         tab_row = QHBoxLayout(tabs)
         tab_row.setContentsMargins(3, 3, 3, 3)
         tab_row.setSpacing(2)
-        self.tab_sessions = ActionButton("会话")
+        self.tab_sessions = ActionButton(self.tr("Sessions"))
         self.tab_sessions.setObjectName("Segment")
         self.tab_sessions.setCheckable(True)
         self.tab_sessions.setChecked(True)
-        self.tab_sessions.setToolTip("会话列表")
+        self.tab_sessions.setToolTip(self.tr("Session list"))
         theme.set_icon(self.tab_sessions, "message-square", theme.MUTED, 15)
-        self.tab_files = ActionButton("文件")
+        self.tab_files = ActionButton(self.tr("Files"))
         self.tab_files.setObjectName("Segment")
         self.tab_files.setCheckable(True)
-        self.tab_files.setToolTip("工作区文件")
+        self.tab_files.setToolTip(self.tr("Workspace files"))
         theme.set_icon(self.tab_files, "folder", theme.MUTED, 15)
         self.panel_group = QButtonGroup(self)
         self.panel_group.setExclusive(True)
@@ -171,23 +178,30 @@ class Sidebar(QWidget):
         foot = QHBoxLayout()
         foot.setContentsMargins(2, 0, 2, 0)
         foot.setSpacing(2)
-        models = ActionButton("本机 Agent")
+        self.models_button = ActionButton(self.tr("Local Agents"))
+        models = self.models_button
         models.setObjectName("Tool")
         theme.set_icon(models, "cpu", theme.TEXT2, 17)
         models.clicked.connect(self.models_requested)
         foot.addWidget(models)
         foot.addStretch(1)
-        foot.addWidget(
-            self._icon_button("settings", "设置", lambda: self.settings_requested.emit())
+        self.settings_button = self._icon_button(
+            "settings", self.tr("Settings"), lambda: self.settings_requested.emit()
         )
-        help_button = ActionButton()
+        foot.addWidget(self.settings_button)
+        self.help_button = ActionButton()
+        help_button = self.help_button
         help_button.setObjectName("Icon")
         help_button.setFixedSize(30, 30)
-        help_button.setToolTip("帮助")
+        help_button.setToolTip(self.tr("Help"))
         theme.set_icon(help_button, "help", theme.MUTED, 17)
         help_button.clicked.connect(lambda _=False: self.help_requested.emit())
         foot.addWidget(help_button)
         box.addLayout(foot)
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
 
     def _icon_button(self, icon: str, tip: str, slot) -> ActionButton:
         button = ActionButton()
@@ -198,6 +212,37 @@ class Sidebar(QWidget):
         button.clicked.connect(slot)
         return button
 
+    def retranslate(self):
+        self.new_button.setText(self.tr("New chat"))
+        self.new_button.setToolTip(self.tr("Start a new chat"))
+        for index, (label, tip) in enumerate(
+            [
+                (
+                    self.tr("Free Collaboration"),
+                    self.tr("Chat directly and assign CLIs as needed"),
+                ),
+                (
+                    self.tr("Workflows"),
+                    self.tr("Pick a template or generate a visual workflow"),
+                ),
+            ]
+        ):
+            button = self.modes.button(index)
+            button.setText(label)
+            button.setToolTip(tip)
+        self.tab_sessions.setText(self.tr("Sessions"))
+        self.tab_sessions.setToolTip(self.tr("Session list"))
+        self.tab_files.setText(self.tr("Files"))
+        self.tab_files.setToolTip(self.tr("Workspace files"))
+        self.models_button.setText(self.tr("Local Agents"))
+        self.settings_button.setToolTip(self.tr("Settings"))
+        self.help_button.setToolTip(self.tr("Help"))
+        self.search.setPlaceholderText(self.tr("Search sessions or projects"))
+        self.filter_action.setToolTip(self.tr("Filter, group and trash"))
+        self.new_file_button.setToolTip(self.tr("New file"))
+        self.bind_button.setText(self.tr("Bind workspace"))
+        self.bind_button.setToolTip(self.tr("Choose a folder for this chat"))
+
     def _sessions_page(self):
         page = QWidget()
         box = QVBoxLayout(page)
@@ -205,7 +250,7 @@ class Sidebar(QWidget):
         box.setSpacing(4)
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText("搜索会话或项目")
+        self.search.setPlaceholderText(self.tr("Search sessions or projects"))
         self.search.setObjectName("SessionSearch")
         self.search.addAction(
             theme.icon("search", theme.MUTED, 15), QLineEdit.ActionPosition.LeadingPosition
@@ -214,7 +259,7 @@ class Sidebar(QWidget):
             theme.icon("chevron-down", theme.MUTED, 16),
             QLineEdit.ActionPosition.TrailingPosition,
         )
-        self.filter_action.setToolTip("筛选、分组与回收站")
+        self.filter_action.setToolTip(self.tr("Filter, group and trash"))
         self.filter_action.triggered.connect(lambda: self.filter_requested.emit())
         box.addWidget(self.search)
         self.empty = QLabel()
@@ -239,24 +284,25 @@ class Sidebar(QWidget):
         box.setContentsMargins(2, 2, 2, 0)
         box.setSpacing(6)
         head = QHBoxLayout()
-        self.project_name = Elided("未绑定工作区")
+        self.project_name = Elided(self.tr("No workspace"))
         self.project_name.setStyleSheet(
             f"color: {theme.TEXT}; font-size: {theme.SMALL + 1}px; font-weight: 600;"
         )
         self.project_path = Elided("")
         self.project_path.hide()
-        new = ActionButton()
+        self.new_file_button = ActionButton()
+        new = self.new_file_button
         new.setObjectName("Icon")
         new.setFixedSize(28, 28)
-        new.setToolTip("新建文件")
+        new.setToolTip(self.tr("New file"))
         theme.set_icon(new, "file-plus", theme.MUTED, 16)
         new.clicked.connect(lambda _=False: self.new_file.emit())
         head.addWidget(self.project_name, 1)
         head.addWidget(new)
         box.addLayout(head)
-        self.bind_button = ActionButton("绑定工作区")
+        self.bind_button = ActionButton(self.tr("Bind workspace"))
         self.bind_button.setObjectName("Primary")
-        self.bind_button.setToolTip("为这个会话选择文件夹")
+        self.bind_button.setToolTip(self.tr("Choose a folder for this chat"))
         theme.set_icon(self.bind_button, "folder-open", "#ffffff", 16)
         self.bind_button.clicked.connect(lambda _=False: self.bind_workspace.emit())
         box.addWidget(self.bind_button)

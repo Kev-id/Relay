@@ -55,6 +55,16 @@ def test_launcher_targets_packaged_version():
     assert f'set "RELAY_EXE={executable}"' in launcher
 
 
+def test_release_whitelist_non_binary_files_exist_in_repo():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
+    missing = [
+        name
+        for name in release_files(project["version"])
+        if not name.startswith("dist/") and not (ROOT / name).is_file()
+    ]
+    assert missing == []
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows CMD")
 def test_launcher_reports_missing_version_instead_of_opening_older_build(tmp_path):
     shutil.copyfile(ROOT / "start-relay.cmd", tmp_path / "start-relay.cmd")

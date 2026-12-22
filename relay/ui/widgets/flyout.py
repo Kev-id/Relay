@@ -13,6 +13,7 @@ class Flyout(QFrame):
     def __init__(self, anchor: QWidget):
         super().__init__(anchor.window())
         self.anchor = anchor
+        self._open = False
         self.setObjectName("Flyout")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         theme.shadow(self, blur=25, y=4, alpha=29)
@@ -28,14 +29,17 @@ class Flyout(QFrame):
         self.setFixedSize(min(width, host.width() - 24), min(height, available - 10))
         x = max(12, min(origin.x(), host.width() - self.width() - 12))
         y = top - self.height() if above else bottom
+        self._open = True
         slide_in(self, QPoint(x, y), 6 if above else -6)
         QApplication.instance().installEventFilter(self)
 
     def hideEvent(self, event):
         QApplication.instance().removeEventFilter(self)
         super().hideEvent(event)
-        self.dismissed.emit()
-        self.deleteLater()
+        if self._open:
+            self._open = False
+            self.dismissed.emit()
+            self.deleteLater()
 
     def eventFilter(self, watched, event):
         kind = event.type()

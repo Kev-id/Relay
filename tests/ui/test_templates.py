@@ -22,22 +22,22 @@ def team():
 def test_review_recipe_respects_roles_and_depth_and_saves_only_the_plan(app, data_dir, team):
     chair = Target(provider="local", model="primary", reasoning="high")
     review = ReviewDialog(team, chair)
-    review.members[0].role.setCurrentText("寻找反例")
+    review.members[0].role.setCurrentText("Counterexamples")
     review.members[1].role.setEditText("根据附件检查参考文献")
     assert review.members[1].depth.isEnabled()
     review.remember.setChecked(True)
     review.accept()
-    assert "名称" in review.summary.text() and not config.list_presets()
-    review.name.setText("学术审查")
+    assert "name" in review.summary.text() and not config.list_presets()
+    review.name.setText("Academic review")
     review.accept()
     flow = config.list_presets()[0]
-    assert flow.name == "学术审查"
+    assert flow.name == "Academic review"
     assert flow.nodes[0].target.reasoning == "high"
-    assert flow.nodes[0].target.instruction == PERSPECTIVES["寻找反例"]
+    assert flow.nodes[0].target.instruction == PERSPECTIVES["Counterexamples"]
     assert flow.nodes[2].target == flow.nodes[0].target
     assert flow.nodes[3].target.instruction == "根据附件检查参考文献"
     assert flow.nodes[-1].target == chair
-    assert read_flow(config.preset_dir() / "学术审查.json") == flow
+    assert read_flow(config.preset_dir() / "Academic review.json") == flow
     assert set(flow.model_dump()) == {"name", "nodes", "parallel"}
 
 
@@ -69,7 +69,7 @@ def test_conditional_response_round_survives_editing(app, data_dir, team):
     dialog = ReviewDialog(team, Target(provider="local"))
     assert not dialog.respond.isChecked()
     dialog.respond.setChecked(True)
-    assert "0 至 2" in dialog.summary.text()
+    assert "0–2" in dialog.summary.text()
     dialog.cross.setChecked(False)
     assert not dialog.respond.isEnabled()
     dialog.cross.setChecked(True)
@@ -100,10 +100,10 @@ def test_editor_preserves_each_members_custom_role(app, data_dir, team):
     dialog.role.setEditText("做可复现实验")
     dialog.select_node("b")
     assert dialog.depth.isEnabled()
-    dialog.role.setCurrentText("独立审稿")
+    dialog.role.setCurrentText("Independent review")
     dialog.select_node("a")
     assert dialog.role.value() == "做可复现实验" and dialog.depth.currentData() == "high"
-    assert dialog._build().nodes[1].target.instruction == PERSPECTIVES["独立审稿"]
+    assert dialog._build().nodes[1].target.instruction == PERSPECTIVES["Independent review"]
     dialog.close()
 
 
@@ -120,5 +120,5 @@ def test_colliding_windows_filenames_cannot_overwrite_another_template(data_dir)
 def test_import_validates_size_before_parsing(tmp_path):
     path = tmp_path / "large.json"
     path.write_bytes(b" " * (1024 * 1024 + 1))
-    with pytest.raises(ValueError, match="过大"):
+    with pytest.raises(ValueError, match="1 MB"):
         read_flow(path)

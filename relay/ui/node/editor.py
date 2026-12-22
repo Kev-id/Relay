@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from pydantic import ValidationError
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.blueprint import Blueprint, Node, ReviewTrigger
-from ...core.state import MAX_NODES, MAX_PARALLEL
+from ...core.sessions.models import MAX_NODES, MAX_PARALLEL
 from ...providers import Backend, Target
 from .. import theme
 from ..session.presets import read_flow, save_template
@@ -35,8 +35,8 @@ from ..settings.model_choice import ModelChoice
 from ..settings.role import DepthChoice, RoleChoice
 
 MODES = [
-    ("只读分析", "read"),
-    ("原生执行", "native"),
+    (QT_TRANSLATE_NOOP("labels", "Read-only"), "read"),
+    (QT_TRANSLATE_NOOP("labels", "Execute"), "native"),
 ]
 
 
@@ -111,7 +111,7 @@ class BlueprintDialog(QDialog):
         self.drafts = [draft_of(node) for node in blueprint.nodes]
         self.current = -1
         self.form_owner = -1
-        self.setWindowTitle("编辑任务流程")
+        self.setWindowTitle(self.tr("Edit workflow"))
         self.resize(1020, 720)
 
         self.name = QLineEdit(blueprint.name)
@@ -121,21 +121,21 @@ class BlueprintDialog(QDialog):
         top = QHBoxLayout()
         top.setContentsMargins(14, 12, 14, 6)
         top.setSpacing(8)
-        top.addWidget(QLabel("流程名称"))
+        top.addWidget(QLabel(self.tr("Workflow name")))
         top.addWidget(self.name, 1)
-        top.addWidget(QLabel("同时执行"))
+        top.addWidget(QLabel(self.tr("Parallel")))
         top.addWidget(self.parallel)
 
         self.list = QListWidget()
         self.list.setFixedWidth(190)
         self.list.currentRowChanged.connect(self._switch)
-        add = QPushButton("新增")
+        add = QPushButton(self.tr("New"))
         theme.set_icon(add, "plus", theme.TEXT2, 15)
         add.clicked.connect(self._add)
-        copy = QPushButton("复制")
+        copy = QPushButton(self.tr("Duplicate"))
         theme.set_icon(copy, "copy", theme.TEXT2, 15)
         copy.clicked.connect(self._duplicate)
-        remove = QPushButton("删除")
+        remove = QPushButton(self.tr("Delete"))
         remove.setObjectName("Danger")
         theme.set_icon(remove, "trash", theme.RED, 15)
         remove.clicked.connect(self._delete)
@@ -164,17 +164,23 @@ class BlueprintDialog(QDialog):
         self.f_provider.currentIndexChanged.connect(
             lambda: self.depth.configure(self.backends.get(self.f_provider.currentData()))
         )
-        self.f_model.lineEdit().setPlaceholderText("留空使用服务默认模型")
+        self.f_model.lineEdit().setPlaceholderText(
+            self.tr("Leave empty for the service default model")
+        )
         self.f_instruction = QPlainTextEdit()
         self.f_instruction.setMinimumHeight(96)
         self.f_mode = QComboBox()
         for label, value in MODES:
-            self.f_mode.addItem(label, value)
+            self.f_mode.addItem(QCoreApplication.translate("labels", label), value)
         self.f_needs = QListWidget()
         self.f_needs.setFixedHeight(96)
-        self.f_confirm = QCheckBox("完成后暂停，等待用户确认")
+        self.f_confirm = QCheckBox(self.tr("Pause when done and wait for confirmation"))
         self.f_when = QLineEdit()
-        self.f_when.setPlaceholderText("上游输出包含这段文字时才执行，留空表示总是执行")
+        self.f_when.setPlaceholderText(
+            self.tr(
+                "Run only when upstream output contains this text; leave empty to always run"
+            )
+        )
         self.f_trigger = QComboBox()
         self.f_trigger.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
@@ -185,7 +191,7 @@ class BlueprintDialog(QDialog):
         )
         self.f_timeout = QSpinBox()
         self.f_timeout.setRange(30, 7200)
-        self.f_timeout.setSuffix(" 秒")
+        self.f_timeout.setSuffix(" s")
         self.f_retries = QSpinBox()
         self.f_retries.setRange(0, 3)
         self.f_mode.currentIndexChanged.connect(self._update_retries)
@@ -194,32 +200,35 @@ class BlueprintDialog(QDialog):
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(8)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        form.addRow("名称", self.f_name)
-        form.addRow("服务", self.f_provider)
+        form.addRow(self.tr("Name"), self.f_name)
+        form.addRow(self.tr("Service"), self.f_provider)
         models = QHBoxLayout()
         models.addWidget(self.f_model, 3)
-        models.addWidget(QLabel("思考深度"))
+        models.addWidget(QLabel(self.tr("Reasoning effort")))
         models.addWidget(self.depth, 1)
-        form.addRow("模型", models)
-        form.addRow("角色偏好", self.role)
-        form.addRow("指令", self.f_instruction)
-        form.addRow("权限", self.f_mode)
-        form.addRow("依赖", self.f_needs)
+        form.addRow(self.tr("Model"), models)
+        form.addRow(self.tr("Role focus"), self.role)
+        form.addRow(self.tr("Instruction"), self.f_instruction)
+        form.addRow(self.tr("Permissions"), self.f_mode)
+        form.addRow(self.tr("Dependencies"), self.f_needs)
         conditions = QHBoxLayout()
         conditions.addWidget(self.f_trigger)
         conditions.addWidget(self.f_when, 1)
-        form.addRow("条件", conditions)
-        form.addRow("确认点", self.f_confirm)
+        form.addRow(self.tr("Condition"), conditions)
+        form.addRow(self.tr("Confirmation"), self.f_confirm)
         row = QHBoxLayout()
         row.addWidget(self.f_timeout)
-        row.addWidget(QLabel("重试"))
+        row.addWidget(QLabel(self.tr("Retries")))
         row.addWidget(self.f_retries)
         row.addStretch(1)
-        form.addRow("超时", row)
+        form.addRow(self.tr("Timeout"), row)
 
         self.hint = QLabel(
-            "分析时 Agent 在项目中使用原生只读或计划模式。"
-            "执行节点需逐次授权，可修改项目和运行命令。实际权限取决于 CLI。"
+            self.tr(
+                "During analysis the agent works in the project with native read-only or "
+                "plan mode. Execute nodes need approval each time and may modify the "
+                "project and run commands. Actual permissions depend on the CLI."
+            )
         )
         self.hint.setWordWrap(True)
         self.hint.setStyleSheet(f"color: {theme.DIM}; font-size: {theme.TINY}px;")
@@ -244,19 +253,19 @@ class BlueprintDialog(QDialog):
         self.status = QLabel()
         self.status.setObjectName("Dim")
         self.status.setStyleSheet(f"font-size: {theme.SMALL}px;")
-        import_button = QPushButton("导入")
+        import_button = QPushButton(self.tr("Import"))
         theme.set_icon(import_button, "folder-open", theme.TEXT2, 15)
         import_button.clicked.connect(self._import)
-        export_button = QPushButton("导出")
+        export_button = QPushButton(self.tr("Export"))
         theme.set_icon(export_button, "download", theme.TEXT2, 15)
         export_button.clicked.connect(self._export)
-        preset_button = QPushButton("保存为模板")
+        preset_button = QPushButton(self.tr("Save as template"))
         theme.set_icon(preset_button, "layout-template", theme.TEXT2, 15)
         preset_button.clicked.connect(self._preset)
-        cancel = QPushButton("取消")
+        cancel = QPushButton(self.tr("Cancel"))
         theme.set_icon(cancel, "x", theme.MUTED, 15)
         cancel.clicked.connect(self.reject)
-        confirm = QPushButton("确定")
+        confirm = QPushButton(self.tr("OK"))
         confirm.setObjectName("Primary")
         theme.set_icon(confirm, "check", "#ffffff", 15)
         confirm.clicked.connect(self._accept)
@@ -286,8 +295,11 @@ class BlueprintDialog(QDialog):
             self._add()
 
     def _label(self, draft: dict) -> str:
-        mark = {"read": "分析", "native": "执行"}[draft["mode"]]
-        suffix = " · 确认" if draft["confirm"] else ""
+        mark = {
+            "read": self.tr("Analysis"),
+            "native": self.tr("Execute"),
+        }[draft["mode"]]
+        suffix = self.tr(" · Confirm") if draft["confirm"] else ""
         return f"{draft['name']}   [{mark}]{suffix}"
 
     def _refresh_list(self):
@@ -325,7 +337,9 @@ class BlueprintDialog(QDialog):
         native = self.f_mode.currentData() == "native"
         self.f_retries.setEnabled(not native)
         self.f_retries.setToolTip(
-            "原生执行失败后需要重新授权" if native else "发生错误后的自动重试次数"
+            self.tr("Native execution needs a new approval after a failure")
+            if native
+            else self.tr("Automatic retries after an error")
         )
         if native:
             self.f_retries.setValue(0)
@@ -336,7 +350,9 @@ class BlueprintDialog(QDialog):
         self.f_name.setText(draft["name"])
         index = self.f_provider.findData(draft["provider"])
         if index < 0 and draft["provider"]:
-            self.f_provider.addItem(draft["provider"] + " · 未配置", draft["provider"])
+            self.f_provider.addItem(
+                draft["provider"] + " · " + self.tr("Not configured"), draft["provider"]
+            )
             index = self.f_provider.count() - 1
         self.f_provider.setCurrentIndex(max(0, index))
         self.f_model.configure(self.backends.get(self.f_provider.currentData()), draft["model"])
@@ -360,14 +376,16 @@ class BlueprintDialog(QDialog):
         self.f_confirm.setChecked(draft["confirm"])
         when = draft["when"]
         self.f_trigger.clear()
-        self.f_trigger.addItem("文字条件", "")
+        self.f_trigger.addItem(self.tr("Text condition"), "")
         for other in self.drafts:
             if other["id"] != draft["id"]:
-                self.f_trigger.addItem("回应质疑 · " + other["name"], other["id"])
+                self.f_trigger.addItem(
+                    self.tr("Challenge response · ") + other["name"], other["id"]
+                )
         self.f_when.setText(when if isinstance(when, str) else "")
         if isinstance(when, ReviewTrigger):
             if self.f_trigger.findData(when.review) < 0:
-                self.f_trigger.addItem(f"缺少复核 · {when.review}", when.review)
+                self.f_trigger.addItem(self.tr("Missing review · ") + when.review, when.review)
             self.f_trigger.setCurrentIndex(self.f_trigger.findData(when.review))
         self.f_timeout.setValue(draft["timeout"])
         self.f_retries.setValue(draft["retries"])
@@ -412,7 +430,11 @@ class BlueprintDialog(QDialog):
     def _room(self) -> bool:
         if len(self.drafts) >= MAX_NODES:
             QMessageBox.information(
-                self, "节点已达上限", f"一次运行最多 {MAX_NODES} 个节点，请先精简或合并。"
+                self,
+                self.tr("Node limit reached"),
+                self.tr("A run allows at most {} nodes; merge or remove some first.").format(
+                    MAX_NODES
+                ),
             )
             return False
         return True
@@ -426,7 +448,7 @@ class BlueprintDialog(QDialog):
         source = self.drafts[self.current]
         draft = {**source, "needs": list(source["needs"])}
         draft["id"] = self._next_id()
-        draft["name"] = draft["name"] + " 副本"
+        draft["name"] = draft["name"] + self.tr(" copy")
         self.drafts.insert(self.current + 1, draft)
         self.current += 1
         self._refresh_list()
@@ -446,13 +468,15 @@ class BlueprintDialog(QDialog):
         self._load()
 
     def _import(self):
-        path, _ = QFileDialog.getOpenFileName(self, "导入流程", "", "流程 JSON (*.json)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, self.tr("Import workflow"), "", self.tr("Workflow JSON (*.json)")
+        )
         if not path:
             return
         try:
             blueprint = read_flow(Path(path))
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "导入失败", str(exc))
+            QMessageBox.warning(self, self.tr("Import failed"), str(exc))
             return
         self.name.setText(blueprint.name)
         self.parallel.setValue(blueprint.parallel)
@@ -462,14 +486,17 @@ class BlueprintDialog(QDialog):
         self._refresh_list()
         self.list.setCurrentRow(0)
         self._load()
-        self.status.setText(f"已导入 {Path(path).name}")
+        self.status.setText(self.tr("Imported {}").format(Path(path).name))
 
     def _export(self):
         blueprint = self._build(silent=True)
         if not blueprint:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出流程", blueprint.name + ".json", "流程 JSON (*.json)"
+            self,
+            self.tr("Export workflow"),
+            blueprint.name + ".json",
+            self.tr("Workflow JSON (*.json)"),
         )
         if not path:
             return
@@ -479,27 +506,29 @@ class BlueprintDialog(QDialog):
                 encoding="utf-8",
             )
         except OSError as exc:
-            QMessageBox.warning(self, "导出失败", str(exc))
+            QMessageBox.warning(self, self.tr("Export failed"), str(exc))
             return
-        self.status.setText("已导出 " + Path(path).name)
+        self.status.setText(self.tr("Exported ") + Path(path).name)
 
     def _preset(self):
         blueprint = self._build(silent=True)
         if not blueprint:
             return
         if save_template(self, blueprint):
-            self.status.setText(f"已保存模板 · {blueprint.name}")
+            self.status.setText(self.tr("Saved template · {}").format(blueprint.name))
 
     def _build(self, silent: bool = False) -> Blueprint | None:
         self._commit()
         if not self.drafts:
             if not silent:
-                QMessageBox.warning(self, "流程为空", "至少需要一个节点。")
+                QMessageBox.warning(
+                    self, self.tr("Empty workflow"), self.tr("At least one node is required.")
+                )
             return None
         try:
             nodes = [to_node(draft) for draft in self.drafts]
             blueprint = Blueprint(
-                name=self.name.text().strip() or "自定义流程",
+                name=self.name.text().strip() or self.tr("Custom workflow"),
                 nodes=nodes,
                 parallel=self.parallel.value(),
             )
@@ -508,10 +537,10 @@ class BlueprintDialog(QDialog):
                 first = exc.errors()[0]
                 QMessageBox.warning(
                     self,
-                    "流程不完整",
-                    f"{'.'.join(str(x) for x in first['loc'])}：{first['msg']}",
+                    self.tr("Incomplete workflow"),
+                    "{}: {}".format(".".join(str(x) for x in first["loc"]), first["msg"]),
                 )
-            self.status.setText("请补全必填项后再保存")
+            self.status.setText(self.tr("Complete the required fields before saving"))
             return None
         return blueprint
 

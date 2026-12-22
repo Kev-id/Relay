@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..providers import RelayError
-from .state import Run
+from .sessions.models import Run
 from .workspace import Change, Workspace, restore_checkpoint
 
 
@@ -27,6 +27,9 @@ def undo(
     if not run.job.project and not root:
         raise RelayError("这次运行没有打开项目，无法撤销文件")
     ws = Workspace(Path(root or run.job.project))
+    if paths is not None:
+        for name in paths:
+            ws.path(name)
     wanted = {name.casefold() for name in paths} if paths is not None else None
     result = UndoResult()
     remaining = list(run.applied)

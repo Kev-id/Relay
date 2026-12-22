@@ -2,7 +2,7 @@
 
 from ..providers import Target
 from .blueprint import Blueprint, Node, ReviewTrigger
-from .state import MAX_NODES
+from .sessions.models import MAX_NODES
 
 ANGLES = (
     "先核对现有材料能支持什么，从最简单的可行基线出发",

@@ -1,6 +1,14 @@
-"""输入框附近的服务、具体模型和深度选择栏。读取模型列表必须由用户主动触发。"""
+"""Input bar provider, model and reasoning depth pickers. Model lists load on demand."""
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtCore import (
+    QT_TRANSLATE_NOOP,
+    QCoreApplication,
+    QEvent,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    Signal,
+)
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -12,14 +20,24 @@ from PySide6.QtWidgets import (
 )
 
 from ...model_catalog import REFRESHABLE, catalogue
-from ...providers import Backend, Target, unavailable
+from ...providers import Backend, Target
 from .. import theme
+from ..labels import unavailable
 from ..widgets.flyout import Flyout
 from ..widgets.motion import ActionButton
-from .picker import REASONING
 
-DEPTH_LABELS = {key: label for label, key in REASONING}
-DEPTH_HINTS = {"": "跟随模型设置", "low": "简短问答", "medium": "日常分析", "high": "复杂任务"}
+DEPTH_LABELS = {
+    "": QT_TRANSLATE_NOOP("labels", "Default"),
+    "low": QT_TRANSLATE_NOOP("labels", "Low"),
+    "medium": QT_TRANSLATE_NOOP("labels", "Medium"),
+    "high": QT_TRANSLATE_NOOP("labels", "High"),
+}
+DEPTH_HINTS = {
+    "": QT_TRANSLATE_NOOP("labels", "Follow the model settings"),
+    "low": QT_TRANSLATE_NOOP("labels", "Quick questions"),
+    "medium": QT_TRANSLATE_NOOP("labels", "Everyday analysis"),
+    "high": QT_TRANSLATE_NOOP("labels", "Complex tasks"),
+}
 KEY = Qt.ItemDataRole.UserRole
 
 
@@ -35,12 +53,17 @@ class DepthMenu(Flyout):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(7, 8, 7, 8)
         layout.setSpacing(2)
-        heading = QLabel("  思考深度")
+        heading = QLabel("  " + self.tr("Reasoning effort"))
         heading.setObjectName("Muted")
         layout.addWidget(heading)
         self.options = {}
-        for label, key in REASONING:
-            button = ActionButton(f"{label}     {DEPTH_HINTS[key]}")
+        for key, label in DEPTH_LABELS.items():
+            button = ActionButton(
+                "{}     {}".format(
+                    QCoreApplication.translate("labels", label),
+                    QCoreApplication.translate("labels", DEPTH_HINTS[key]),
+                )
+            )
             button.setObjectName("MenuOption")
             button.setCheckable(True)
             button.setChecked(key == current)
@@ -75,7 +98,8 @@ class DepthMenu(Flyout):
 
 class ModelMenu(Flyout):
     selected = Signal(object)
-    fetch_requested = Signal(object)
+    fetch_requested = Signal(str, object)
+    fetch_cancelled = Signal()
     manage_requested = Signal()
 
     def __init__(self, anchor, backends: dict[str, Backend], target: Target | None, recent):
@@ -94,7 +118,7 @@ class ModelMenu(Flyout):
         self.search = QLineEdit()
         self.search.setObjectName("SessionSearch")
         self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText("搜索 Agent 或模型")
+        self.search.setPlaceholderText(self.tr("Search agents or models"))
         self.search.addAction(
             theme.icon("search", theme.MUTED, 15), QLineEdit.ActionPosition.LeadingPosition
         )
@@ -102,11 +126,11 @@ class ModelMenu(Flyout):
         self.search.returnPressed.connect(self._accept)
         box.addWidget(self.search)
         self.scope = QComboBox()
-        self.scope.setAccessibleName("筛选本机 Agent")
-        self.scope.addItem("全部服务", "")
+        self.scope.setAccessibleName(self.tr("Filter local agents"))
+        self.scope.addItem(self.tr("All services"), "")
         for key, backend in backends.items():
             names, _ = self.known[key]
-            count = f"   ·   {len(names)} 个模型" if names else ""
+            count = self.tr("   ·   {} models").format(len(names)) if names else ""
             self.scope.addItem(backend.label + count, key)
         self.scope.currentIndexChanged.connect(self._scope_changed)
         box.addWidget(self.scope)
@@ -126,11 +150,11 @@ class ModelMenu(Flyout):
         box.addWidget(self.note)
         foot = QHBoxLayout()
         foot.setSpacing(2)
-        self.custom = ActionButton("指定模型 ID")
+        self.custom = ActionButton(self.tr("Model ID"))
         self.custom.clicked.connect(self._custom)
-        self.refresh = ActionButton("拉取")
+        self.refresh = ActionButton(self.tr("Fetch"))
         self.refresh.clicked.connect(self._fetch)
-        self.manage = ActionButton("管理 Agent")
+        self.manage = ActionButton(self.tr("Manage agents"))
         self.manage.clicked.connect(self._manage)
         for item in (self.custom, self.refresh, self.manage):
             item.setObjectName("Tool")
@@ -147,8 +171,10 @@ class ModelMenu(Flyout):
     def _scope_changed(self):
         key = self.scope.currentData()
         self.provider = key or (self.active.provider if self.active else "")
+        if self.fetching and (self.fetching != self.provider or not key):
+            self.fetch_cancelled.emit()
         self.editing = False
-        self.search.setPlaceholderText("搜索 Agent 或模型")
+        self.search.setPlaceholderText(self.tr("Search agents or models"))
         self.search.clear()
         self._fill()
         self.search.setFocus()
@@ -200,7 +226,7 @@ class ModelMenu(Flyout):
             backend = self.backends[key]
             reason = self.reasons[key]
             for name in self._models(key):
-                label = backend.label + "   ·   " + (name or "默认")
+                label = backend.label + "   ·   " + (name or self.tr("Default"))
                 if query and query not in f"{key} {label}".casefold():
                     continue
                 active = (
@@ -212,7 +238,7 @@ class ModelMenu(Flyout):
                 entry.setText(
                     label
                     if not reason or self.scope.currentData()
-                    else backend.label + "   ·   未配置"
+                    else backend.label + "   ·   " + self.tr("Not configured")
                 )
                 entry.setSizeHint(QSize(0, 34))
                 entry.setData(KEY, (key, name))
@@ -239,20 +265,24 @@ class ModelMenu(Flyout):
         self.choices.setCurrentRow(current)
         service = self.backends.get(self.provider)
         self.custom.setEnabled(service is not None)
-        self.custom.setText("返回列表" if self.editing else "指定模型 ID")
+        self.custom.setText(self.tr("Back to list") if self.editing else self.tr("Model ID"))
         self.refresh.setVisible(bool(service and service.kind in REFRESHABLE))
-        self.refresh.setText("刷新列表" if self.scope.currentData() else "刷新当前")
-        self.refresh.setToolTip(f"读取 {service.label} 的模型列表" if service else "")
+        self.refresh.setText(
+            self.tr("Refresh list") if self.scope.currentData() else self.tr("Refresh current")
+        )
+        self.refresh.setToolTip(
+            self.tr("Fetch the model list from {}").format(service.label) if service else ""
+        )
         self.refresh.setEnabled(not self.fetching)
         if self.editing:
-            self._note(f"{service.label} · 输入模型 ID 后按回车")
+            self._note(self.tr("{} · Type a model ID and press Enter").format(service.label))
         elif self.scope.currentData() and self.reasons[self.provider]:
             self._note(self.reasons[self.provider])
         elif current < 0:
-            self._note("没有匹配项，试试管理服务或指定模型 ID")
+            self._note(self.tr("No matches. Try managing services or entering a model ID"))
         elif self.scope.currentData():
             self._note(
-                "服务返回的列表"
+                self.tr("List returned by the service")
                 if self.provider in self.remote
                 else self.known[self.provider][1]
             )
@@ -286,7 +316,7 @@ class ModelMenu(Flyout):
                 else "",
             )
         except ValueError:
-            self._note("模型 ID 无效，请检查空格或特殊字符")
+            self._note(self.tr("Invalid model ID. Check for spaces or special characters"))
             return
         self.hide()
         self.selected.emit(target)
@@ -295,7 +325,9 @@ class ModelMenu(Flyout):
         self.editing = not self.editing
         self.search.clear()
         self.search.setPlaceholderText(
-            "输入模型 ID，回车使用" if self.editing else "搜索 Agent 或模型"
+            self.tr("Type a model ID and press Enter")
+            if self.editing
+            else self.tr("Search agents or models")
         )
         self._fill()
         self.search.setFocus()
@@ -306,24 +338,41 @@ class ModelMenu(Flyout):
         else:
             self._choose(self.choices.currentItem())
 
-    def _fetch(self):
-        self.fetching = self.provider
-        self.refresh.setEnabled(False)
-        self._note("正在拉取模型列表…")
-        self.fetch_requested.emit(self.backends[self.provider])
+    def set_fetching(self, provider: str = "") -> None:
+        self.fetching = provider
+        self.refresh.setEnabled(not self.fetching)
 
-    def fetched(self, ok, result):
-        key, self.fetching = self.fetching, ""
+    def _fetch(self):
+        provider = self.provider
+        backend = self.backends.get(provider)
+        if not backend:
+            return
+        self._note(self.tr("Fetching the model list…"))
+        self.fetch_requested.emit(provider, backend)
+
+    def fetched(self, provider: str, ok: bool, result):
+        if not self.isVisible() or provider not in self.backends:
+            return
         if ok:
-            self.remote[key] = result
-            index = self.scope.findData(key)
-            self.scope.setItemText(
-                index, f"{self.backends[key].label}   ·   {len(result)} 个模型"
-            )
-            self.scope.setCurrentIndex(index)
+            models = list(result)
+            self.remote[provider] = models
+            index = self.scope.findData(provider)
+            if index >= 0:
+                self.scope.setItemText(
+                    index,
+                    self.backends[provider].label
+                    + self.tr("   ·   {} models").format(len(models)),
+                )
+                with QSignalBlocker(self.scope):
+                    self.scope.setCurrentIndex(index)
+            self.editing = False
+            self.search.setPlaceholderText(self.tr("Search agents or models"))
             self.search.clear()
-        self._fill()
-        self._note(f"读取到 {len(result)} 个模型" if ok else str(result))
+            self._fill()
+            self._note(self.tr("Fetched {} models").format(len(models)))
+        else:
+            self._fill()
+            self._note(str(result))
 
     def _manage(self):
         self.hide()

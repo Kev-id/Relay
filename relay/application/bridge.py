@@ -3,23 +3,28 @@
 import asyncio
 import itertools
 import threading
+from pathlib import Path
+from typing import get_args
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QCoreApplication, QObject, Signal
 
 from .. import config
 from ..core import delivery
 from ..core.artifacts import bundle
 from ..core.deliverables import Deliverable, pack_delivery
 from ..core.runtime import Runtime
-from ..core.state import MAX_WAKES, SUPERVISION_LABELS, Job, Run, Store
-from ..core.turn import Turn
+from ..core.sessions.models import MAX_WAKES, Job, Run, Supervision
+from ..core.turn import Turn, TurnStage
+from ..errors import Fault
 from ..model_catalog import refresh_models
 from ..providers import Backend, Providers, RelayError, Target
+from ..storage.runs import Store
+from .diagnostics import describe_error
 
 
 def message(exc: BaseException) -> str:
     if isinstance(exc, RelayError):
-        return str(exc)
+        return describe_error(exc)
     text = str(exc).strip() or type(exc).__name__
     return text[:300]
 
@@ -45,7 +50,11 @@ class Bridge(QObject):
         self.thread = threading.Thread(target=self._run, name="relay-loop", daemon=True)
         self.thread.start()
         if not self.ready.wait(10):
-            raise RelayError("后台事件循环启动失败")
+            raise RelayError(
+                QCoreApplication.translate(
+                    "errors", "The background event loop failed to start"
+                )
+            )
 
     def _run(self):
         loop = asyncio.new_event_loop()
@@ -70,7 +79,9 @@ class Bridge(QObject):
         try:
             result = await coro
         except asyncio.CancelledError:
-            self.failed.emit(request, "操作已取消")
+            self.failed.emit(
+                request, QCoreApplication.translate("errors", "The operation was cancelled")
+            )
             return
         except Exception as exc:  # 统一在界面提示，不打印调用栈到用户
             self.failed.emit(request, message(exc))
@@ -123,7 +134,7 @@ class Bridge(QObject):
             controller,
             free=free,
             checkpoint=bool(prefs.get("checkpoint")),
-            supervision=mode if mode in SUPERVISION_LABELS else "milestone",
+            supervision=mode if mode in get_args(Supervision) else "milestone",
             wake_limit=limit
             if isinstance(limit, int) and 1 <= limit <= MAX_WAKES
             else MAX_WAKES,
@@ -159,11 +170,32 @@ class Bridge(QObject):
 
             run = self.runtime.teams.load(key)
             item = next(
-                (w for w in run.team.work if w.number == number and w.commit == commit), None
+                (
+                    w
+                    for w in (run.team.work if run.team else ())
+                    if w.number == number and w.commit == commit
+                ),
+                None,
             )
             if not item:
-                raise RelayError("分支已更新，请重新选择")
-            return await asyncio.to_thread(Branches(run.job.project, key).patch, item)
+                raise RelayError(
+                    QCoreApplication.translate(
+                        "errors", "The branch was updated; choose it again"
+                    )
+                )
+            project = run.job.project
+            snapshot = item.model_copy(deep=True)
+            result = await asyncio.to_thread(Branches(project, key).patch, snapshot)
+            latest = self.runtime.teams.load(key)
+            if not latest.team or not any(
+                w.number == number and w.commit == commit for w in latest.team.work
+            ):
+                raise RelayError(
+                    QCoreApplication.translate(
+                        "errors", "The branch was updated; choose it again"
+                    )
+                )
+            return result
 
         return self.call("team_patch", patch())
 
@@ -184,8 +216,8 @@ class Bridge(QObject):
         """progress 与结果共用请求编号，切会话后也能路由到原请求。"""
         request = next(self.seq)
 
-        def progress(stage):
-            self.progress.emit(request, stage)
+        def progress(stage: TurnStage):
+            self.progress.emit(request, stage.value)
 
         async def execute():
             if turn.kind == "team":
@@ -197,7 +229,7 @@ class Bridge(QObject):
             self.runtime.configure(run_id, turn.selection)
             if turn.kind == "begin":
                 return self.runtime.begin(run_id, turn.text)
-            progress("准备上下文")
+            progress(TurnStage.CONTEXT)
             if turn.kind == "plan":
                 return await self.runtime.plan(run_id, turn.text, progress=progress)
             return await self.runtime.consult(
@@ -216,11 +248,11 @@ class Bridge(QObject):
     def plan(self, run_id: str, feedback: str = "") -> int:
         return self.call("plan", self.runtime.plan(run_id, feedback))
 
-    async def _edit_plan(self, run_id: str, flow) -> Run:
-        return self.runtime.edit_plan(run_id, flow)
+    async def _edit_plan(self, run_id: str, flow, version: int | None = None) -> Run:
+        return self.runtime.edit_plan(run_id, flow, version=version)
 
-    def edit_plan(self, run_id: str, flow) -> int:
-        return self.call("edit_plan", self._edit_plan(run_id, flow))
+    def edit_plan(self, run_id: str, flow, *, version: int | None = None) -> int:
+        return self.call("edit_plan", self._edit_plan(run_id, flow, version))
 
     async def _attach(self, run_id: str, files: list[str]) -> list[str]:
         return self.runtime.attach_files(run_id, files)
@@ -237,7 +269,7 @@ class Bridge(QObject):
     async def _export(self, run_id: str) -> bytes:
         run = self.store.get(run_id)
         if not run:
-            raise RelayError("找不到这次运行")
+            raise RelayError(QCoreApplication.translate("errors", "This run cannot be found"))
         return await asyncio.to_thread(bundle, run)
 
     def export_delivery(self, items: tuple[Deliverable, ...]) -> int:
@@ -269,33 +301,94 @@ class Bridge(QObject):
     def reload(self, backends: dict[str, Backend]) -> int:
         return self.call("reload", self._reload(backends))
 
-    def _restorable(self, run_id: str) -> Run:
+    @staticmethod
+    def _same_project_path(left: str, right: str) -> bool:
+        if not left or not right:
+            return left == right
+        try:
+            return Path(left).resolve() == Path(right).resolve()
+        except OSError:
+            return left == right
+
+    def _restorable(
+        self,
+        run_id: str,
+        *,
+        serial: int | None = None,
+        project: str | None = None,
+        checkpoint: str | None = None,
+        locked: bool = False,
+    ) -> Run:
         run = self.store.get(run_id)
-        if not run:
-            raise RelayError("找不到这次运行")
-        if run.status in {"running", "waiting"} or self.runtime.project_busy(run.job.project):
-            raise RelayError("项目正在执行任务，请结束后再还原")
+        if not run or self.store.trashed(run_id):
+            raise RelayError(QCoreApplication.translate("errors", "This run cannot be found"))
+        if run.status in {"running", "waiting"} or self.runtime.project_busy(
+            run.job.project, ignore_lock=locked
+        ):
+            raise RelayError(
+                QCoreApplication.translate(
+                    "errors", "The project is busy; finish the task before restoring"
+                )
+            )
+        if serial is not None and run.saved_serial != serial:
+            raise RelayError(Fault.STALE_REPLY)
+        if project is not None and not self._same_project_path(run.job.project, project):
+            raise RelayError(Fault.STALE_REPLY)
+        if checkpoint is not None and run.checkpoint != checkpoint:
+            raise RelayError(Fault.STALE_REPLY)
         return run
 
-    async def _undo(self, run_id: str, paths: list[str] | None = None) -> dict:
-        run = self._restorable(run_id)
+    async def _undo(
+        self,
+        run_id: str,
+        paths: list[str] | None = None,
+        serial: int | None = None,
+        project: str | None = None,
+    ) -> dict:
+        run = self._restorable(run_id, serial=serial, project=project)
         async with self.runtime.project_lock(run.job.project):
+            run = self._restorable(run_id, serial=serial, project=project, locked=True)
+            before = len(run.applied)
             try:
                 result = await asyncio.to_thread(delivery.undo, run, None, paths)
             finally:
-                self.store.save(run)
+                if len(run.applied) != before:
+                    self.store.save(run)
         return {"done": [c.path for c in result.done], "skipped": result.skipped}
 
-    def undo(self, run_id: str, paths: list[str] | None = None) -> int:
-        return self.call("undo", self._undo(run_id, paths))
+    def undo(
+        self,
+        run_id: str,
+        paths: list[str] | None = None,
+        *,
+        serial: int | None = None,
+        project: str | None = None,
+    ) -> int:
+        return self.call("undo", self._undo(run_id, paths, serial, project))
 
-    async def _restore(self, run_id: str) -> str:
-        run = self._restorable(run_id)
+    async def _restore(
+        self,
+        run_id: str,
+        serial: int | None = None,
+        project: str | None = None,
+        checkpoint: str | None = None,
+    ) -> str:
+        run = self._restorable(run_id, serial=serial, project=project, checkpoint=checkpoint)
         async with self.runtime.project_lock(run.job.project):
+            run = self._restorable(
+                run_id, serial=serial, project=project, checkpoint=checkpoint, locked=True
+            )
             return await asyncio.to_thread(delivery.restore, run)
 
-    def restore(self, run_id: str) -> int:
-        return self.call("restore", self._restore(run_id))
+    def restore(
+        self,
+        run_id: str,
+        *,
+        serial: int | None = None,
+        project: str | None = None,
+        checkpoint: str | None = None,
+    ) -> int:
+        return self.call("restore", self._restore(run_id, serial, project, checkpoint))
 
     @property
     def has_running_tasks(self):

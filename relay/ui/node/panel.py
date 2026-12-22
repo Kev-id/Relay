@@ -1,6 +1,6 @@
 """节点摘要抽屉。摘要只给结论，完整内容进详情页。"""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QCoreApplication, Qt, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from ...core.blueprint import Node
 from ...core.recovery import omittable
-from ...core.state import Run, Step
+from ...core.sessions.models import Run, Step
 from .. import theme
 from ..files import ChangeList
 from ..widgets.common import Pill, divider, elapsed
@@ -51,9 +51,10 @@ class NodePanel(QWidget):
         close = ActionButton()
         close.setObjectName("Ghost")
         close.setFixedSize(28, 28)
-        close.setToolTip("关闭")
+        close.setToolTip(self.tr("Close"))
         theme.set_icon(close, "x", theme.MUTED, 16)
         close.clicked.connect(self.close_requested)
+        self.close_button = close
         top = QHBoxLayout()
         top.setContentsMargins(16, 12, 10, 0)
         top.addStretch(1)
@@ -62,7 +63,7 @@ class NodePanel(QWidget):
         self.title = QLabel()
         self.title.setStyleSheet(f"color: {theme.TEXT}; font-size: 21px; font-weight: 650;")
         self.title.setWordWrap(True)
-        self.state = Pill("未选择", theme.DIM)
+        self.state = Pill("", theme.DIM)
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
         title_row.addWidget(self.title, 1)
@@ -96,11 +97,13 @@ class NodePanel(QWidget):
         )
 
         self.feedback = QPlainTextEdit()
-        self.feedback.setPlaceholderText("补充意见，例如：保留原有 API，只改实现…")
+        self.feedback.setPlaceholderText(
+            self.tr("Add feedback, e.g. keep the API and change only the implementation…")
+        )
         self.feedback.setFixedHeight(66)
         self.feedback.setFont(theme.font(theme.SMALL + 1))
 
-        self.changes_title = QLabel("改动")
+        self.changes_title = QLabel(self.tr("Changes"))
         self.changes_title.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.TINY}px;")
         self.changes = ChangeList()
         self.changes.open_diff.connect(self.open_change)
@@ -114,12 +117,14 @@ class NodePanel(QWidget):
         body.addWidget(divider())
         body.addWidget(self.banner)
         body.addWidget(self.summary)
-        self.retry_with = ActionButton("换模型重试…")
-        self.retry_with.setToolTip("仅重试此节点，保留其他分支的结果")
+        self.retry_with = ActionButton(self.tr("Retry with another model…"))
+        self.retry_with.setToolTip(self.tr("Retry only this node and keep the other branches"))
         self.retry_with.clicked.connect(lambda: self.retry_with_requested.emit(self.node_id))
         body.addWidget(self.retry_with)
-        self.omit = ActionButton("用其余结果继续…")
-        self.omit.setToolTip("略过失败的只读分支，保留已有成果")
+        self.omit = ActionButton(self.tr("Continue with the rest…"))
+        self.omit.setToolTip(
+            self.tr("Skip the failed read-only branch and keep existing results")
+        )
         self.omit.clicked.connect(lambda: self.action.emit("omit", ""))
         body.addWidget(self.omit)
         body.addWidget(self.feedback)
@@ -131,29 +136,29 @@ class NodePanel(QWidget):
         self.scroll.setWidget(inner)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-        self.detail = ActionButton("详情")
+        self.detail = ActionButton(self.tr("Details"))
         self.detail.setObjectName("Ghost")
-        self.detail.setToolTip("查看完整输出、日志与请求")
+        self.detail.setToolTip(self.tr("See the full output, log and request"))
         theme.set_icon(self.detail, "panel-right", theme.TEXT2, 15)
         self.detail.clicked.connect(lambda: self.detail_requested.emit(self.node_id))
-        self.primary = ActionButton("确认")
+        self.primary = ActionButton(self.tr("Confirm"))
         self.primary.setObjectName("Primary")
         self.primary.clicked.connect(self._primary)
-        self.secondary = ActionButton("退回")
-        self.secondary.setToolTip("带着意见让节点重跑")
+        self.secondary = ActionButton(self.tr("Send back"))
+        self.secondary.setToolTip(self.tr("Rerun the node with feedback"))
         theme.set_icon(self.secondary, "undo-2", theme.TEXT2, 15)
         self.secondary.clicked.connect(self._secondary)
-        self.skip = ActionButton("跳过")
+        self.skip = ActionButton(self.tr("Skip"))
         self.skip.setObjectName("Ghost")
         theme.set_icon(self.skip, "skip-forward", theme.MUTED, 15)
         self.skip.clicked.connect(lambda: self.action.emit("skip", ""))
-        self.remove = ActionButton("移除")
+        self.remove = ActionButton(self.tr("Remove"))
         self.remove.setObjectName("Ghost")
-        self.remove.setToolTip("移除尚未运行的新增节点")
+        self.remove.setToolTip(self.tr("Remove a new node that has not run yet"))
         theme.set_icon(self.remove, "trash", theme.MUTED, 15)
         self.remove.clicked.connect(lambda: self.action.emit("remove", ""))
-        self.edit = ActionButton("编辑")
-        self.edit.setToolTip("修改这个节点")
+        self.edit = ActionButton(self.tr("Edit"))
+        self.edit.setToolTip(self.tr("Edit this node"))
         theme.set_icon(self.edit, "pencil", theme.TEXT2, 15)
         self.edit.clicked.connect(lambda: self.edit_requested.emit(self.node_id))
         row = QHBoxLayout()
@@ -173,7 +178,36 @@ class NodePanel(QWidget):
         box.addLayout(top)
         box.addWidget(self.scroll, 1)
         box.addLayout(row)
+        self.retranslate()
         self.clear()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.close_button.setToolTip(self.tr("Close"))
+        self.retry_with.setText(self.tr("Retry with another model…"))
+        self.retry_with.setToolTip(self.tr("Retry only this node and keep the other branches"))
+        self.omit.setText(self.tr("Continue with the rest…"))
+        self.omit.setToolTip(
+            self.tr("Skip the failed read-only branch and keep existing results")
+        )
+        self.detail.setText(self.tr("Details"))
+        self.detail.setToolTip(self.tr("See the full output, log and request"))
+        self.secondary.setText(self.tr("Send back"))
+        self.secondary.setToolTip(self.tr("Rerun the node with feedback"))
+        self.skip.setText(self.tr("Skip"))
+        self.remove.setText(self.tr("Remove"))
+        self.remove.setToolTip(self.tr("Remove a new node that has not run yet"))
+        self.edit.setText(self.tr("Edit"))
+        self.edit.setToolTip(self.tr("Edit this node"))
+        self.changes_title.setText(self.tr("Changes"))
+        self.changes.retranslate()
+        if self.run is None:
+            self.state.setText(self.tr("No selection"))
+            return
+        self.key = None
+        self.set_run(self.run, self.node_id)
 
     # —— 状态 ——
 
@@ -198,7 +232,7 @@ class NodePanel(QWidget):
         self.node_id = ""
         self.key = None
         self.title.setText("")
-        self.state.setText("未选择")
+        self.state.setText(self.tr("No selection"))
         self.state.set_tone(theme.DIM)
         self.meta.setText("")
         self.summary.setText("")
@@ -234,7 +268,14 @@ class NodePanel(QWidget):
         if previous != (run.id, node_id) or not self.key or self.key[2] != state:
             self.scroll.verticalScrollBar().setValue(0)
         self.title.setText(node.name)
-        self.state.setText("待规划" if run.draft else theme.STATE_LABELS.get(state, state))
+        if run.draft:
+            self.state.setText(
+                QCoreApplication.translate("labels", theme.STATE_LABELS["draft"])
+            )
+        else:
+            self.state.setText(
+                QCoreApplication.translate("labels", theme.STATE_LABELS.get(state, state))
+            )
         self.state.set_tone(
             theme.GRAY if run.draft else theme.STATE_COLORS.get(state, theme.DIM)
         )
@@ -264,18 +305,19 @@ class NodePanel(QWidget):
 
     def _meta(self, node: Node, step: Step | None) -> str:
         service = node.target.model or node.target.provider
-        parts = [service, theme.MODE_LABELS[node.mode]]
+        mode = QCoreApplication.translate("labels", theme.MODE_LABELS[node.mode])
+        parts = [service, mode]
         if step:
             parts.append(elapsed(step.started, step.finished))
             if step.tokens:
                 parts.append(f"{step.tokens:,} tok")
-        detail = [service, theme.MODE_LABELS[node.mode]]
+        detail = [service, mode]
         if node.needs:
-            detail.append("依赖 " + " ".join("#" + key for key in node.needs))
+            detail.append(self.tr("Depends on ") + " ".join("#" + key for key in node.needs))
         if step:
-            detail.append(f"第 {step.attempt} 次")
+            detail.append(self.tr("Attempt {}").format(step.attempt))
             if step.origin == "controller":
-                detail.append("总控新增")
+                detail.append(self.tr("Added by lead"))
         self.meta.setToolTip("  ·  ".join(detail))
         return "  ·  ".join(parts)
 
@@ -285,19 +327,23 @@ class NodePanel(QWidget):
         if step is None:
             return ""
         if step.state == "running":
-            return step.activity or "处理中…"
+            return step.activity or self.tr("Working…")
         if step.state == "failed":
-            return step.error or "节点失败"
+            return step.error or self.tr("Node failed")
         if step.state == "skipped":
-            return step.reason or "已跳过"
+            return step.reason or QCoreApplication.translate(
+                "labels", theme.STATE_LABELS["skipped"]
+            )
         if step.state == "closed":
-            return step.reason or "已关闭"
+            return step.reason or QCoreApplication.translate(
+                "labels", theme.STATE_LABELS["closed"]
+            )
         if step.state == "waiting":
             if step.question or step.reason == "原生执行确认":
                 return node.instruction
             return brief(step.text or step.report.summary or node.instruction)
         report = step.report.summary if step.report else ""
-        return brief(report or step.text) if (report or step.text) else "完成"
+        return brief(report or step.text) if (report or step.text) else self.tr("Done")
 
     def _banner(self, step: Step | None, run: Run):
         if run.draft or not step or step.state != "waiting":
@@ -305,15 +351,21 @@ class NodePanel(QWidget):
             return
         self.banner.show()
         if run.status == "running":
-            self.banner_text.setText("其他步骤还在执行，结束后可在这里处理。")
+            self.banner_text.setText(
+                self.tr("Other steps are still running; you can act here once they finish.")
+            )
         elif step.reason == "原生执行确认":
             self.banner_text.setText(
-                f"允许 {step.source} 在以下项目中执行这一步？\n{run.job.project}\n可修改文件、调用原生工具或运行命令，实际权限由 CLI 控制。"
+                self.tr(
+                    "Allow {} to run this step in the project below?\n{}\n"
+                    "It may modify files, use native tools or run commands; actual "
+                    "permissions are decided by the CLI."
+                ).format(step.source, run.job.project)
             )
         elif step.question:
             self.banner_text.setText(step.question)
         else:
-            self.banner_text.setText("确认后继续")
+            self.banner_text.setText(self.tr("Confirm to continue"))
 
     def _buttons(self, node: Node | None, step: Step | None):
         run = self.run
@@ -337,7 +389,7 @@ class NodePanel(QWidget):
         self.primary.show()
         self.primary.setEnabled(False)
         if node is None or run is None:
-            self.primary.setText("未选择")
+            self.primary.setText(self.tr("No selection"))
             return
         if draft:
             self.primary.hide()
@@ -349,43 +401,43 @@ class NodePanel(QWidget):
             self.skip.show()
             self.skip.setEnabled(not running)
             if step.reason == "原生执行确认":
-                self.primary.setText("允许")
-                self.primary.setToolTip("允许在工作区直接执行")
+                self.primary.setText(self.tr("Allow"))
+                self.primary.setToolTip(self.tr("Allow direct execution in the workspace"))
                 theme.set_icon(self.primary, "check", "#ffffff", 15)
                 self.primary.setEnabled(not running)
             elif step.question:
-                self.primary.setText("回答")
-                self.primary.setToolTip("提交回答")
+                self.primary.setText(self.tr("Answer"))
+                self.primary.setToolTip(self.tr("Submit the answer"))
                 theme.set_icon(self.primary, "check", "#ffffff", 15)
                 self.primary.setEnabled(not running)
-                self.feedback.setPlaceholderText("回答")
+                self.feedback.setPlaceholderText(self.tr("Answer"))
                 self.feedback.show()
             else:
-                self.primary.setText("确认")
-                self.primary.setToolTip("通过并继续")
+                self.primary.setText(self.tr("Confirm"))
+                self.primary.setToolTip(self.tr("Approve and continue"))
                 theme.set_icon(self.primary, "check", "#ffffff", 15)
                 self.primary.setEnabled(not running)
                 self.secondary.show()
                 self.secondary.setEnabled(not running)
-                self.feedback.setPlaceholderText("退回意见")
+                self.feedback.setPlaceholderText(self.tr("Feedback to send back"))
                 self.feedback.show()
         elif step and step.state == "failed":
-            self.primary.setText("重试")
-            self.primary.setToolTip("重试这个节点")
+            self.primary.setText(self.tr("Retry"))
+            self.primary.setToolTip(self.tr("Retry this node"))
             theme.set_icon(self.primary, "rotate-ccw", "#ffffff", 15)
             self.primary.setEnabled(not running)
         elif step and step.state == "running":
-            self.primary.setText("运行中")
-            self.primary.setToolTip("节点正在运行")
+            self.primary.setText(self.tr("Running"))
+            self.primary.setToolTip(self.tr("This node is running"))
         elif step and step.state in {"completed", "cancelled", "skipped", "closed"}:
-            self.primary.setText("重跑")
-            self.primary.setToolTip("带着意见重跑")
+            self.primary.setText(self.tr("Rerun"))
+            self.primary.setToolTip(self.tr("Rerun with feedback"))
             theme.set_icon(self.primary, "rotate-ccw", "#ffffff", 15)
             self.primary.setEnabled(not running)
-            self.feedback.setPlaceholderText("补充意见")
+            self.feedback.setPlaceholderText(self.tr("Add feedback"))
             self.feedback.show()
         else:
-            self.primary.setText("待运行")
+            self.primary.setText(self.tr("Not started"))
 
     def _primary(self):
         if not self.run or not self.node_id:
@@ -398,7 +450,7 @@ class NodePanel(QWidget):
         text = self.feedback.toPlainText().strip()
         if state == "waiting" and step and step.question:
             if not text:
-                self.banner_text.setText("先填写回答")
+                self.banner_text.setText(self.tr("Write the answer first"))
                 self.banner.show()
                 return
             self.action.emit("revise", text)
@@ -410,7 +462,7 @@ class NodePanel(QWidget):
             self.action.emit("revise", text)
         else:
             self.banner.show()
-            self.banner_text.setText("先填写补充意见")
+            self.banner_text.setText(self.tr("Write feedback first"))
 
     def _secondary(self):
         if not self.run or not self.node_id:
@@ -418,6 +470,6 @@ class NodePanel(QWidget):
         text = self.feedback.toPlainText().strip()
         if not text:
             self.banner.show()
-            self.banner_text.setText("先填写退回意见")
+            self.banner_text.setText(self.tr("Write send-back feedback first"))
             return
         self.action.emit("revise", text)

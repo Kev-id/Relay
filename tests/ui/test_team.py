@@ -75,7 +75,9 @@ def test_chat_to_review_and_handoff(app, data_dir, tmp_path, monkeypatch):
         assert win.composer.plan.isHidden()
         win.composer.set_text("请增加一个模块")
         win.composer.submit()
-        wait_until(app, lambda: win.run and win.run.team and not win.current)
+        wait_until(
+            app, lambda: win.active.run and win.active.run.team and not win.active.current
+        )
         assert len(calls) == 1 and not calls[0][1]
         card = win.thread.dispatch_card
         assert card.isVisible()
@@ -84,23 +86,23 @@ def test_chat_to_review_and_handoff(app, data_dir, tmp_path, monkeypatch):
         editor.goal.setPlainText("按指定范围增加模块")
         card.start.click()
         win.session_view.board_mode.click()
-        dialog = win.team_board
+        dialog = win.team.team_board
         assert dialog.isVisible() and win.board.isHidden()
-        wait_until(app, lambda: win.run.team.work[0].phase in {"done", "blocked"})
-        assert win.run.team.work[0].phase == "done", win.run.team.work[0]
-        assert win.run.team.work[0].spec.goal == "按指定范围增加模块"
-        dialog.refresh()
+        wait_until(app, lambda: win.active.run.team.work[0].phase in {"done", "blocked"})
+        assert win.active.run.team.work[0].phase == "done", win.active.run.team.work[0]
+        assert win.active.run.team.work[0].spec.goal == "按指定范围增加模块"
+        win.team.refresh_board()
         assert dialog.diff.isVisible() and dialog.verify.isVisible()
-        repo = Branches(str(root), win.run_id)
+        repo = Branches(str(root), win.active.run_id)
         assert calls[1:] == [("agy", True, repo.folder(1)), ("codex", False, repo.folder(1))]
-        assert "+value = 42" in repo.patch(win.run.team.work[0])
+        assert "+value = 42" in repo.patch(win.active.run.team.work[0])
         win.composer.set_text("未发送的下一条")
         dialog.verify.click()
-        wait_until(app, lambda: len(calls) == 4 and not win.current)
+        wait_until(app, lambda: len(calls) == 4 and not win.active.current)
         assert win.composer.input.toPlainText() == "未发送的下一条"
         assert calls[-1] == ("codex", False, repo.folder())
         assert not (root / "lib.py").exists()
-        assert win.run.chat[-1].text == "已检查集成结果"
+        assert win.active.run.chat[-1].text == "已检查集成结果"
         assert not (data_dir / "prompt_history.json").exists()
     finally:
         bridge.close()
@@ -145,7 +147,7 @@ def test_free_home_and_brief_to_readonly_task(app, data_dir, monkeypatch):
     win = MainWindow(bridge.store, bridge, backends)
     win.show()
     try:
-        assert win.free_mode and win.composer.assign.isVisible()
+        assert win.active.free_mode and win.composer.assign.isVisible()
         assert (
             win.session_view.guide.isVisible() and not win.session_view.scene_host.isVisible()
         )
@@ -166,26 +168,26 @@ def test_free_home_and_brief_to_readonly_task(app, data_dir, monkeypatch):
 
         monkeypatch.setattr(BriefDialog, "exec", accept)
         win.composer.assign.click()
-        wait_until(app, lambda: len(calls) == 1 and not win.current)
+        wait_until(app, lambda: len(calls) == 1 and not win.active.current)
         assert calls[0][2]["brief"]["provider"] == "agy"
-        assert not win.thread.dispatch_card and win.run.team.brief
+        assert not win.thread.dispatch_card and win.active.run.team.brief
         win.composer.set_text("找个反例")
         win.composer.submit()
-        wait_until(app, lambda: len(calls) == 2 and not win.current)
+        wait_until(app, lambda: len(calls) == 2 and not win.active.current)
         assert calls[1][2]["brief"] == calls[0][2]["brief"]
         card = win.thread.dispatch_card
-        assert card and card.isVisible() and not win.run.team.brief
+        assert card and card.isVisible() and not win.active.run.team.brief
         editor = card.editors.currentWidget()
         assert editor.author.target().provider == "agy"
         editor.author.model.setText("example")
         editor.goal.setPlainText("只分析第三条假设")
         card.start.click()
-        wait_until(app, lambda: win.run.team.work[0].phase == "delivered")
+        wait_until(app, lambda: win.active.run.team.work[0].phase == "delivered")
         assert len(calls) == 3 and calls[2][0].model == "example"
         assert (
             calls[2][0].provider == "agy" and calls[2][2]["task"]["goal"] == "只分析第三条假设"
         )
-        assert win.thread.dispatch_card is None and "审查完成" in win.run.chat[-1].text
+        assert win.thread.dispatch_card is None and "审查完成" in win.active.run.chat[-1].text
         win.sidebar.modes.button(1).click()
         assert win.composer.input.toPlainText() == "工作流草稿" and win.sessions.count() == 0
         win.sidebar.modes.button(0).click()
@@ -220,18 +222,20 @@ def test_atomic_write_recovers_from_transient_windows_lock(data_dir, monkeypatch
 def test_trash_keeps_queue_but_does_not_launch(window, monkeypatch):
     run = Run(job=Job(template="draft", controller=Target(provider="codex")), status="draft")
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.composer.set_text("保留未发内容")
-    window._draft().queue.append(
-        Turn(kind="consult", selection=window.selection(), text="排队")
+    window.active.draft().queue.append(
+        Turn(kind="consult", selection=window.models.selection(), text="排队")
     )
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
-    window._delete_session(run.id)
-    window.set_history_filter("回收站")
+    window.history.delete_session(run.id)
+    window.history.set_history_filter("trash")
     window.sessions.setCurrentRow(1)
-    assert not window.run_id
-    window._restore_trash(run.id)
-    window._load_run(run.id)
+    assert not window.active.run_id
+    window.history._restore_trash(run.id)
+    window.history.load_run(run.id)
     assert window.composer.input.toPlainText() == "保留未发内容"
-    assert window._draft().queue[0].text == "排队" and run.id in window.paused
+    assert (
+        window.active.draft().queue[0].text == "排队" and run.id in window.active.outbox.paused
+    )
     assert not window.bridge.turns

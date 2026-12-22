@@ -2,7 +2,15 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import QEasingCurve, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import (
+    QT_TRANSLATE_NOOP,
+    QCoreApplication,
+    QEasingCurve,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+    Signal,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -16,30 +24,83 @@ from .. import theme
 from ..widgets.common import Elided
 from ..widgets.motion import ActionButton, reduced
 
+# 场景码 -> 内置流程名。流程名是持久化数据（模板 JSON / 数据库），保持中文。
+FLOW_NAMES = {
+    "collaborative-review": "联合评审",
+    "dev-review": "开发与评审",
+    "research-writing": "调研与写作",
+    "deep-review": "深度评审",
+    "math-modeling": "数模竞赛",
+    "direct-task": "直接处理",
+}
+
 
 @dataclass(frozen=True)
 class Scenario:
     flow: str
     title: str
     subtitle: str
+    name: str
     icon: str
     color: str
 
 
+def _label(source):
+    return QCoreApplication.translate("scenarios", source)
+
+
 PAGES = (
     (
-        Scenario("联合评审", "比较两种方案", "独立构思，再相互质疑", "git-branch", "#117d71"),
         Scenario(
-            "开发与评审", "开发一个功能", "设计、实现、测试与审查", "file-code", "#4565b1"
+            "collaborative-review",
+            QT_TRANSLATE_NOOP("scenarios", "Collaborative review"),
+            QT_TRANSLATE_NOOP("scenarios", "Compare two approaches"),
+            QT_TRANSLATE_NOOP("scenarios", "Draft independently, then challenge each other"),
+            "git-branch",
+            "#117d71",
         ),
-        Scenario("调研与写作", "撰写一份报告", "整理材料，起草并复核", "pencil", "#a46a30"),
+        Scenario(
+            "dev-review",
+            QT_TRANSLATE_NOOP("scenarios", "Build a feature"),
+            QT_TRANSLATE_NOOP("scenarios", "Design, implement, test and review"),
+            QT_TRANSLATE_NOOP("scenarios", "Develop & review"),
+            "file-code",
+            "#4565b1",
+        ),
+        Scenario(
+            "research-writing",
+            QT_TRANSLATE_NOOP("scenarios", "Write a report"),
+            QT_TRANSLATE_NOOP("scenarios", "Gather material, draft, then verify"),
+            QT_TRANSLATE_NOOP("scenarios", "Research & writing"),
+            "pencil",
+            "#a46a30",
+        ),
     ),
     (
         Scenario(
-            "深度评审", "找出方案漏洞", "合并观点，交叉检查风险", "list-checks", "#4565b1"
+            "deep-review",
+            QT_TRANSLATE_NOOP("scenarios", "Find gaps in a plan"),
+            QT_TRANSLATE_NOOP("scenarios", "Merge views, cross-check risks"),
+            QT_TRANSLATE_NOOP("scenarios", "Deep review"),
+            "list-checks",
+            "#4565b1",
         ),
-        Scenario("数模竞赛", "完成建模练习", "讨论、实验、写作与复核", "brain", "#7953a4"),
-        Scenario("直接处理", "修改项目文件", "描述修改，检查文件差异", "file-text", "#117d71"),
+        Scenario(
+            "math-modeling",
+            QT_TRANSLATE_NOOP("scenarios", "Work a modeling problem"),
+            QT_TRANSLATE_NOOP("scenarios", "Discuss, experiment, write and verify"),
+            QT_TRANSLATE_NOOP("scenarios", "Math modeling"),
+            "brain",
+            "#7953a4",
+        ),
+        Scenario(
+            "direct-task",
+            QT_TRANSLATE_NOOP("scenarios", "Change project files"),
+            QT_TRANSLATE_NOOP("scenarios", "Describe the change, review the diff"),
+            QT_TRANSLATE_NOOP("scenarios", "Direct task"),
+            "file-text",
+            "#117d71",
+        ),
     ),
 )
 
@@ -47,10 +108,9 @@ PAGES = (
 class ScenarioCard(ActionButton):
     def __init__(self, scene):
         super().__init__()
+        self.scene = scene
         self.setObjectName("Scenario")
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
-        self.setAccessibleName(scene.title + "，" + scene.subtitle)
-        self.setToolTip(f"载入「{scene.flow}」 · {scene.subtitle}")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(15, 13, 14, 14)
         layout.setSpacing(4)
@@ -67,12 +127,27 @@ class ScenarioCard(ActionButton):
         head.addWidget(arrow)
         layout.addLayout(head)
         layout.addSpacing(2)
-        for value, name in ((scene.title, "CardTitle"), (scene.subtitle, "Muted")):
-            label = Elided(value)
-            label.setObjectName(name)
-            layout.addWidget(label)
+        self.title = Elided()
+        self.title.setObjectName("CardTitle")
+        self.subtitle = Elided()
+        self.subtitle.setObjectName("Muted")
+        layout.addWidget(self.title)
+        layout.addWidget(self.subtitle)
         for child in self.findChildren(QLabel):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.retranslate()
+
+    def retranslate(self):
+        title = _label(self.scene.title)
+        subtitle = _label(self.scene.subtitle)
+        self.title.set_full(title)
+        self.subtitle.set_full(subtitle)
+        self.setAccessibleName(title + ", " + subtitle)
+        self.setToolTip(
+            QCoreApplication.translate("ScenarioCard", 'Load "{}" · {}').format(
+                _label(self.scene.name), subtitle
+            )
+        )
 
 
 class ScenarioCarousel(QWidget):
@@ -83,6 +158,7 @@ class ScenarioCarousel(QWidget):
         self.editor = editor
         self.index = 0
         self.paused = False
+        self.menu_open = False
         self.pages = []
         self.cards = {}
         self.setMaximumWidth(780)
@@ -92,26 +168,26 @@ class ScenarioCarousel(QWidget):
         box.setSpacing(5)
         caption = QHBoxLayout()
         caption.setSpacing(2)
-        title = QLabel("试试这些工作流")
-        title.setObjectName("Muted")
-        caption.addWidget(title)
+        self.caption = QLabel()
+        self.caption.setObjectName("Muted")
+        caption.addWidget(self.caption)
         caption.addStretch()
         self.indicator = QLabel()
         self.indicator.setObjectName("Dim")
         caption.addWidget(self.indicator)
         caption.addSpacing(5)
-        for direction, icon, name in (
-            (-1, "arrow-left", "上一组场景"),
-            (1, "arrow-right", "下一组场景"),
+        self.nav = []
+        for direction, icon in (
+            (-1, "arrow-left"),
+            (1, "arrow-right"),
         ):
             button = ActionButton()
             button.setObjectName("Tool")
             button.setFixedSize(28, 28)
-            button.setAccessibleName(name)
-            button.setToolTip(name)
             theme.set_icon(button, icon, theme.TEXT2, 14)
             button.clicked.connect(lambda _=False, d=direction: self.step(d))
             caption.addWidget(button)
+            self.nav.append(button)
         box.addLayout(caption)
         self.viewport = QWidget()
         self.viewport.setFixedHeight(111)
@@ -137,7 +213,20 @@ class ScenarioCarousel(QWidget):
         self.timer.timeout.connect(self._auto)
         editor.textChanged.connect(self.sync_timer)
         QApplication.instance().applicationStateChanged.connect(self.sync_timer)
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
         self._layout_pages()
+
+    def retranslate(self):
+        self.caption.setText(self.tr("Try these workflows"))
+        names = (self.tr("Previous scenarios"), self.tr("Next scenarios"))
+        for button, name in zip(self.nav, names, strict=True):
+            button.setAccessibleName(name)
+            button.setToolTip(name)
+        for card in self.cards.values():
+            card.retranslate()
 
     def _layout_pages(self):
         for i, page in enumerate(self.pages):
@@ -161,7 +250,7 @@ class ScenarioCarousel(QWidget):
             or QApplication.activePopupWidget()
         ):
             return
-        if self.window().isActiveWindow() and not getattr(self.window(), "quick_menu", None):
+        if self.window().isActiveWindow() and not self.menu_open:
             self.step(1, manual=False)
 
     def step(self, direction=1, *, manual=True):

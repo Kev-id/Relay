@@ -2,7 +2,7 @@
 
 from random import SystemRandom
 
-from PySide6.QtCore import QIODevice, QSaveFile, QSignalBlocker, Qt
+from PySide6.QtCore import QCoreApplication, QIODevice, QSaveFile, QSignalBlocker, Qt
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
     QApplication,
@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from ...core.results import Output, blind_candidates, outputs, report_markdown
 from ...core.retrospective import retrospective
-from ...core.state import Run
+from ...core.sessions.models import Run
 from .. import theme
 from ..widgets.markdown import Markdown
 from ..widgets.motion import ActionButton
@@ -42,12 +42,16 @@ class OutputPane(QWidget):
         self.meta.setWordWrap(True)
         self.output = Markdown()
         self.output.setObjectName("ResultText")
-        self.copy = ActionButton("复制")
+        self.copy = ActionButton(self.tr("Copy"))
         self.copy.setObjectName("Tool")
         theme.set_icon(self.copy, "copy", theme.TEXT2, 15)
         self.copy.clicked.connect(self.copy_text)
-        self.quote = ActionButton("引用")
-        self.quote.setToolTip("将选中的段落或整份回答添加到输入框，编辑后再发送")
+        self.quote = ActionButton(self.tr("Quote"))
+        self.quote.setToolTip(
+            self.tr(
+                "Add the selected passage or the whole reply to the input box; edit before sending"
+            )
+        )
         self.quote.setObjectName("Tool")
         self.quote.setAutoDefault(False)
         tools = QHBoxLayout()
@@ -69,7 +73,7 @@ class OutputPane(QWidget):
         with QSignalBlocker(self.picker):
             self.picker.clear()
             for i, item in enumerate(entries, 1):
-                self.picker.addItem(f"候选 {i}" if blind else item.name)
+                self.picker.addItem(self.tr("Candidate {}").format(i) if blind else item.name)
             self.picker.setCurrentIndex(index)
         self.render(keep_position=self.entry() is previous)
 
@@ -78,18 +82,18 @@ class OutputPane(QWidget):
 
     def copy_text(self):
         QApplication.clipboard().setText(self.entry().text)
-        self.copy.setText("已复制")
+        self.copy.setText(self.tr("Copied"))
 
     def render(self, *, keep_position=False):
         item = self.entry()
         step = item.step
-        self.copy.setText("复制")
+        self.copy.setText(self.tr("Copy"))
         usage = f" · {step.tokens:,} tokens" if step.tokens else ""
-        self.meta.setText(
-            "已隐藏来源 · 正文保留原样"
-            if self.blind
-            else f"{step.source} · {theme.STATE_LABELS[step.state]}{usage}"
-        )
+        if self.blind:
+            self.meta.setText(self.tr("Source hidden · text unchanged"))
+        else:
+            state = QCoreApplication.translate("labels", theme.STATE_LABELS[step.state])
+            self.meta.setText(f"{step.source} · {state}{usage}")
         if keep_position:
             return
         self.output.show_text(item.text)
@@ -100,7 +104,7 @@ class ResultsDialog(QDialog):
     def __init__(self, run: Run, parent=None, *, draft_size=0):
         super().__init__(parent)
         self.run = run
-        self.setWindowTitle("结果对照")
+        self.setWindowTitle(self.tr("Compare results"))
         self.resize(1040, 700)
         self.reference = ""
         self.draft_size = draft_size
@@ -111,12 +115,15 @@ class ResultsDialog(QDialog):
         split.setChildrenCollapsible(False)
         for pane in self.panes:
             split.addWidget(pane)
-        self.sync = QCheckBox("同步滚动")
+        self.sync = QCheckBox(self.tr("Sync scrolling"))
         self.sync.setVisible(len(self.panes) == 2)
-        self.blind = QCheckBox("匿名对照")
+        self.blind = QCheckBox(self.tr("Blind comparison"))
         self.blind.setVisible(bool(self.candidates))
         self.blind.setToolTip(
-            "随机打乱首组已完成的并行回答，隐藏标题、模型和用量。取消勾选查看来源。"
+            self.tr(
+                "Shuffles the first batch of finished parallel replies and hides titles, models "
+                "and usage. Uncheck to reveal sources."
+            )
         )
         self.blind.toggled.connect(self.toggle_blind)
         if len(self.panes) == 2:
@@ -125,16 +132,18 @@ class ResultsDialog(QDialog):
             right.valueChanged.connect(lambda: self.follow(right, left))
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText("在两侧查找，回车到下一处")
+        self.search.setPlaceholderText(self.tr("Search both panes; Enter for the next match"))
         self.search.returnPressed.connect(self.find)
         self.search.textChanged.connect(self.reset_status)
         self.recap = Markdown()
         self.recap.hide()
-        self.recap_button = ActionButton("协作复盘")
+        self.recap_button = ActionButton(self.tr("Recap"))
         self.recap_button.setCheckable(True)
         self.recap_button.setAutoDefault(False)
         self.recap_button.setVisible(bool(run.job.flow))
-        self.recap_button.setToolTip("查看关键取舍、核查记录和用量，不调用模型")
+        self.recap_button.setToolTip(
+            self.tr("See key trade-offs, verification notes and usage; no model calls")
+        )
         self.recap_button.toggled.connect(self.toggle_recap)
         QShortcut(QKeySequence.StandardKey.Find, self, activated=self.focus_search)
         QShortcut(QKeySequence("F3"), self, activated=self.find)
@@ -142,9 +151,14 @@ class ResultsDialog(QDialog):
         self.status = QLabel()
         self.status.setObjectName("Muted")
         self.reset_status()
-        self.export_button = save = ActionButton("导出报告")
+        self.export_button = save = ActionButton(self.tr("Export report"))
         save.setAutoDefault(False)
-        save.setToolTip("导出协作复盘、当前节点正文和核查记录，不含请求和旧版本正文")
+        save.setToolTip(
+            self.tr(
+                "Exports the recap, current node outputs and verification notes; no requests "
+                "or superseded text"
+            )
+        )
         save.clicked.connect(self.save)
         tools = QHBoxLayout()
         tools.addWidget(self.search, 1)
@@ -167,22 +181,30 @@ class ResultsDialog(QDialog):
 
     def reset_status(self):
         if self.blind.isChecked():
-            self.status.setText(f"{len(self.candidates)} 份候选 · 取消勾选查看来源")
+            self.status.setText(
+                self.tr("{} candidates · uncheck to reveal sources").format(
+                    len(self.candidates)
+                )
+            )
         else:
             self.status.setText(
-                f"{len(self.entries)} 份记录 · 已报告 {self.run.tokens:,} tokens"
+                self.tr("{} records · {} tokens reported").format(
+                    len(self.entries), f"{self.run.tokens:,}"
+                )
             )
 
     def toggle_recap(self, checked):
         if checked and not self.recap.toPlainText():
             self.recap.show_text(retrospective(self.run))
-        self.recap_button.setText("返回对照" if checked else "协作复盘")
+        self.recap_button.setText(self.tr("Back to compare") if checked else self.tr("Recap"))
         self.split.setVisible(not checked)
         self.recap.setVisible(checked)
         self.blind.setEnabled(not checked)
         self.sync.setEnabled(not checked)
         self.search.setPlaceholderText(
-            "查找复盘内容" if checked else "在两侧查找，回车到下一处"
+            self.tr("Search the recap")
+            if checked
+            else self.tr("Search both panes; Enter for the next match")
         )
         self.reset_status()
 
@@ -204,9 +226,11 @@ class ResultsDialog(QDialog):
         text = cursor.selection().toPlainText() if cursor.hasSelection() else pane.entry().text
         title = pane.picker.currentText()
         lines = "\n".join(f"> {line}" for line in text.strip().splitlines())
-        reference = f"引用「{title}」\n{lines}\n\n"
+        reference = self.tr('Quoted "{}"\n').format(title) + lines + "\n\n"
         if self.draft_size + len(reference) > 8000:
-            self.status.setText("超出输入上限，请选中较短的段落再引用")
+            self.status.setText(
+                self.tr("Input limit exceeded; select a shorter passage to quote")
+            )
             return
         self.reference = reference
         self.accept()
@@ -236,11 +260,15 @@ class ResultsDialog(QDialog):
                 if not output.find(query, flags):
                     continue
             found += 1
-        self.status.setText(f"{found} 份输出包含关键词" if found else "未找到关键词")
+        self.status.setText(
+            self.tr("{} outputs contain the query").format(found)
+            if found
+            else self.tr("No matches")
+        )
 
     def save(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出报告", "Relay-report.md", "Markdown (*.md)"
+            self, self.tr("Export report"), "Relay-report.md", "Markdown (*.md)"
         )
         if not path:
             return
@@ -251,6 +279,6 @@ class ResultsDialog(QDialog):
             or dest.write(data) != len(data)
             or not dest.commit()
         ):
-            QMessageBox.warning(self, "保存失败", dest.errorString())
+            QMessageBox.warning(self, self.tr("Could not save"), dest.errorString())
             return
-        self.status.setText("报告已保存")
+        self.status.setText(self.tr("Report saved"))

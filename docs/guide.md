@@ -1,102 +1,102 @@
-# Relay 使用指南
+# Relay User Guide
 
-[回到首页](../README.md) · [English overview](../README.en.md)
+[Home](../README.md) · [中文指南](guide.zh-CN.md)
 
-## 自由协作 · 在聊天里指派任务
+## Free collaboration · Delegate from chat
 
-1. 在首页直接说「让 Claude 排查搜索卡顿，先找原因，别改代码」，或点 [任务指派](screenshots/delegate.png)，选 CLI 并写下初稿。首页示例只填入草稿。
-2. 总控可以先追问，再把建议放到 [待确认指派卡](screenshots/project.png)。在卡片中调整 CLI、模型、思考强度、提示词和验收条件，也可以点 **继续讨论**。发送给总控会调用总控，确认指派才会启动成员。
-3. 在 [CLI 状态板](screenshots/team.png) 查看每个成员的当前动作和结果。只读分析无需 Git。开发任务需确认写入范围和评审 CLI，通过评审的提交会合入独立集成分支。
+1. Say "Ask Claude to investigate the search slowdown, find the cause first, don't change code," or click [Assign task](screenshots/delegate.png) to choose a CLI and draft a prompt. The home view only fills out the draft.
+2. The lead agent can ask follow-up questions first, then place proposals in [the assignment card](screenshots/project.png). Adjust the CLI, model, reasoning level, prompt and acceptance criteria in the card, or click **Keep discussing**. Sending to the lead calls the lead agent; confirming the assignment launches each member.
+3. Use the [CLI status board](screenshots/team.png) to see each member's current action and results. Read-only analysis works without Git. Development tasks confirm the write scope and review CLI before merging reviewed commits into a separate integration branch.
 
-![CLI 状态板，离线示例](screenshots/team.png)
+![CLI status board, offline demo](screenshots/team.png)
 
-## 分支与权限
+## Branches and permissions
 
-**工作树和交付**　请使用支持 `git merge-tree --write-tree` 的 Git 版本。首次分支开发需要仓库已有提交且跟踪文件干净。工作树位于项目旁的 `.relay-worktrees/<会话前缀>/`，需要额外磁盘空间。每个成员只拿到基线提交中的文件，不复制未跟踪文件、忽略的依赖与本地密钥。附件需要在对应提交中存在。
+**Worktrees and delivery**　Use a Git version with `git merge-tree --write-tree` support. First-time branch development requires at least one existing commit in the repository and clean tracked files. Worktrees are created next to the project at `.relay-worktrees/<session-prefix>/` and need extra disk space. Each member only receives files present in the baseline commit; untracked files, ignored dependencies and local secrets are not copied. Attachments must exist in that commit.
 
-审查时，Relay 从基线和成员提交生成差异。完整的小型文本补丁可直接核对。二进制、超长或省略的补丁需要额外检查，Reviewer 证据不足时应打回。
+During review, Relay generates a diff from the baseline and the member's commit. A complete, small text patch can be checked directly. Binary patches, very long patches or patches with omitted sections need extra scrutiny; send the patch back when evidence is insufficient.
 
-分支工作树共享 Git 元数据。路径范围在提交前检查，实际工具权限由本机 CLI 实施。只向信任的项目和服务授权。每个分支最多发起四次开发，单次最多提交 100 个文件，变更后文件合计上限为 16 MiB。越界、冲突或评审失败时保留现场，不自动重试。
+Branch worktrees share Git metadata. Path scope is checked before commit; actual tool permissions are enforced by the local CLI. Only authorise trusted projects and services. Each branch can start at most four development attempts, with a single commit touching at most 100 files and totalling at most 16 MiB after changes. On out-of-scope, conflict or failed review, Relay preserves the state and does not retry automatically.
 
-**原分支保持不变**。CLI 状态板可打开集成目录或复制 `relay/<会话前缀>/integration` 分支名。验收满意后，如果原分支仍在基线上，可在原项目自行运行 `git merge --ff-only <复制的分支名>`。原分支已有新提交时请先核对差异。Relay 不自动推送。重启后等待确认再运行。删除会话也会保留 Git 分支和工作树，可通过 `git worktree list` 查看。
+**The original branch stays untouched.** The CLI status board can open the integration directory or copy the `relay/<session-prefix>/integration` branch name. Once you're satisfied and the original branch is still on the baseline, merge manually with `git merge --ff-only <copied-branch>`. If the original branch has new commits, check the diff first. Relay does not push. Restart, wait for confirmation, then run again. Deleting a session keeps the Git branches and worktrees — inspect with `git worktree list`.
 
-### 让模型读题或分析资料
+### Let the model read problems or analyse materials
 
-1. 绑定一个可信项目目录。可直接输入“先找出文件夹里的题目和数据，列出每个问题及引用位置”。也可从文件树或资源管理器把项目内的文件拖到输入框，指定优先阅读的材料。
-2. 聊天、规划、运行总控和各节点都在工作区启动所选 CLI。Relay 只传递附件的相对路径。Agent 自行选择工具，能否读取图片、表格和公式取决于它的模型、权限与本机环境。
-3. 需要独立比较时，打开「联合评审」选成员。展开运行前检查核对参与的 Agent 和文件权限。要运行实验或保存结果，在编辑方案里选择「原生执行」，到达该节点时再授权。
+1. Bind a trusted project folder. You can directly prompt "Find the assignments and data in this folder; list each problem with its location." You can also drag project files from the file tree or explorer onto the input box to mark priority materials.
+2. Chat, plan, run the lead agent and each node all launch the selected CLI in the workspace. Relay only passes relative attachment paths. Each agent chooses its own tools; whether it can read images, spreadsheets and formulas depends on its model, permissions and local environment.
+3. For side-by-side comparison, open **Joint review** and pick members. Expand the pre-run check to verify participating agents and file permissions. To run experiments or save results, choose **Native execution** in the plan editor and authorise once the node is reached.
 
-桌面端的只读预览支持 DOCX、XLSX、PPTX 和文字型 PDF。预览使用自己的大小限制，无法预览的文件也可以把路径交给 Agent。请核对公式、图片和扫描件的识别结果。
+The desktop preview supports DOCX, XLSX, PPTX and text-based PDF. The preview has its own size limits; files it cannot preview can still be handed to the agent. Always verify recognition results for formulas, images and scans.
 
-### 选择 Agent 和模型
+### Choosing agents and models
 
-点输入框旁的模型按钮，搜索 Agent 或具体模型。Codex 读取本机可见模型缓存，AGY 和 OpenCode 支持刷新本机 CLI 列表。其他 CLI 可使用默认值、别名或手填模型 ID。候选项的实际可用性以 CLI 为准。刷新结果只缓存在本机。
+Click the model button next to the input box to search by agent or by specific model. Codex reads local cached models; AGY and OpenCode refresh their CLI lists. Other CLIs use defaults, aliases or manually entered model IDs. Actual availability is determined by each CLI. Refresh results are cached locally only.
 
-- **使用 DeepSeek 或 GLM**　先在 OpenCode 里用 `/connect` 连接对应服务，再在 Relay 中选 OpenCode、拉取模型，选择对应的 `provider/model`。也可以在本机 Agent 页添加多份 OpenCode 配置，分别命名并保存不同的模型。参见[接入 OpenCode](https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/opencode/)。
-- **从 0.7 升级**　原 `models.local.toml` 中的 CLI 配置仍可读取。旧的 HTTP 服务不再加载，原配置文件保留。旧计划里的 API 节点需重新选 Agent，失败节点可以换模型重试。旧的文件提案会转成逐次授权的执行步骤。
+- **Using DeepSeek or GLM**　First connect the provider inside OpenCode (e.g. `/connect`), then pick OpenCode in Relay, pull its models and select the matching `provider/model`. You can also add multiple OpenCode entries under Local agents, each with a different model and name. See [OpenCode integration](https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/opencode/).
+- **Upgrading from 0.7**　CLI settings from the old `models.local.toml` are still readable. Legacy HTTP services are not loaded any more and the old file is preserved. API nodes in old plans need a fresh agent choice; failed nodes can retry with another model. Old file proposals become per-authorisation execution steps.
 
-### 从一个问题开始
+### Starting from a question
 
-切换到「方案工作流」后，可以点首页的 **比较两种方案**。它会载入只读的联合评审，无需绑定项目。输入问题，检查方案中的服务与分工，再点 **开始运行**。如果只有一个可用服务，两个不同角度会使用同一服务。其余卡片涵盖开发、调研写作、深度评审、建模练习和项目修改。在卡片上悬停、输入文字或手动翻页会暂停轮播，设置中可选择减少动效。
+In **Planned workflow**, click **Compare two approaches** on the home cards. It loads a read-only joint review — no project binding needed. Enter the question, check the services and division, then click **Run**. If only one service is available, both viewpoints use it. The other cards cover development, research writing, deep review, modelling exercises and project modification. Hovering, typing or manually paging a card pauses the carousel; you can reduce animations in Settings.
 
-### 边等边写
+### Waiting and writing at the same time
 
-- **下一条消息**　回复期间仍能输入、选模型、调深度、添加附件或排下一次规划。按 Enter 加入本会话的队列。每条分别记住所选服务、模型、深度和附件路径，发送时重新校验文件路径。请留意，切换服务会把本会话近期对话作为上下文发给新服务。
-- **排队与撤回**　上一条成功后按顺序继续，切走会话也有效。点「撤回」取回队尾，输入框有文字时保留正在写的内容。点排队数量可逐条撤回或暂停自动发送。停止或失败后队列暂停，继续前可先核对并移除需要改写的消息。已经启动的工作流保持原有分工，后续补充交给运行中的总控处理。
-- **生成进度**　状态栏显示本次请求使用的模型、阶段、耗时和停止入口。服务没有返回内容时显示等待响应。CLI、规划和执行步骤在输出完成后显示结果。左侧任务入口可跳到其他会话的进度、确认事项和完成消息。
-- **回复预览**　Codex、Claude Code 和 OpenCode 提供结构化事件时，可显示工具活动和可识别的对话正文。临时预览不会推进发送队列。失败会清除预览并暂停排队。
-- **草稿与附件**　拖入项目文件夹可以绑定工作区。从文件树或资源管理器把项目内文件拖到输入框可以添加附件，点文件名可移除。未发文字、排队内容和附件路径以明文保存在本地 `.relay/drafts.json`，重启后需要手动继续队列。请勿输入密钥或分享该文件。
-- **阅读**　查找框按匹配的消息计数，Enter 和 Shift+Enter 前后定位，Esc 关闭。长回复可展开，支持复制完整 Markdown 或单独复制代码块。常见语言的短代码会高亮。最终回答直接显示在聊天中。流程有多个终点时可以切换查看，Ctrl+F 查找范围包含这些回答。
+- **Next message**　While waiting for a reply you can still type, switch model, adjust reasoning effort, add attachments or queue another plan. Enter adds to this session's queue. Each entry remembers the service, model, effort and attachment paths it was sent with; file paths are re-validated on send. Note that switching services sends recent conversation from this session as context to the new service.
+- **Queue and withdraw**　After the previous step succeeds the queue continues in order, even if you switch sessions. Click **Withdraw** to pull the last queued entry back; typing is preserved in the input box when present. Click the queue counter to withdraw entries one by one or pause auto-send. The queue pauses when a step stops or fails — before resuming, review and remove entries that need rewriting. An already-started workflow keeps its original division; follow-up text is handled by the running lead.
+- **Generation progress**　The status bar shows the model, stage, elapsed time and stop entry for the current request. When the service has not returned content it shows **Waiting for response**. CLI, planning and execution steps display their result once output completes. The left-side task entry jumps to progress, confirmations and completion messages of other sessions.
+- **Reply preview**　Codex, Claude Code and OpenCode can surface tool activity and recognisable conversation text when structured events are provided. The live preview does not advance the send queue. A failure clears the preview and pauses the queue.
+- **Drafts and attachments**　Dragging a project folder binds the workspace. Dragging project files from the file tree or explorer adds attachments to the input box; click a filename to remove it. Unsent text, queue entries and attachment paths are stored as plain text in local `.relay/drafts.json` — you need to manually resume after restart. Do not enter secrets or share this file.
+- **Reading replies**　The find box counts matching messages; Enter / Shift+Enter move back and forth; Esc closes. Long replies can be expanded; you can copy the full Markdown or individual code blocks. Short code in common languages is syntax-highlighted. The final answer appears directly in chat. When the flow has multiple end points you can switch between them; Ctrl+F searches all answers.
 
-点排队数量 → 编辑与排序，可逐条核对附件、模型和深度，修改正文、上移、下移或移除。打开时只暂停队列，保留正在生成的回复。若这时上一条失败，失败消息会保留在队首，队列继续暂停。
+Click the queue counter → Edit and sort to review attachments, model and effort for each entry, edit the body, move up, move down or remove. Opening the editor only pauses the queue and keeps the generating reply. If the previous step fails while editing, the failure message stays at the front and the queue stays paused.
 
-### 自定义联合评审
+### Custom joint review
 
-> 给库存系统加批量导出。请提出两种方案，比较高峰期的数据库压力、失败恢复和维护成本。不要写代码，列出能区分两种方案的最小实验。
+> Add batch export to the inventory system. Propose two approaches and compare peak database pressure, failure recovery and maintenance cost. Don't write code — list the smallest experiment that can distinguish the two.
 
-选择 2 至 4 位参与者。它们可以使用不同 CLI，或使用同一服务的不同模型 ID。每位参与者独立回答，开启交叉复核后各自审阅另一人的答案，最后由总控模型汇总候选方案、依据和分歧。联合评审默认只读，可以不绑定项目。
+Pick 2 to 4 participants. They can use different CLIs or the same service with different model IDs. Each participant answers independently; cross-review has each agent read another participant's answer; finally a lead model synthesises candidates, evidence and disagreements. Joint review is read-only by default and does not require a project.
 
-**回应质疑** 默认关闭。2 或 3 位成员开启交叉复核后可选。每份复核如果报告了反例或待核项，并指出对决策的具体影响，Relay 会把原案和这份复核发给原作者配置的 Agent，最多回应一次。未收到有效核查记录的节点会跳过回应，终审仍可看原文和跳过原因。两人评审的基础流程有 5 次节点调用，开启后最多增加 2 次。总控汇报和重试另计。四人全开会超过 12 个节点的上限，因此四人仍使用普通交叉复核。
+**Respond to challenge** is off by default. It becomes available after enabling cross-review with 2 or 3 members. When a review reports counterexamples or items to verify and points to a concrete impact on the decision, Relay sends the original proposal and that review back to the authoring agent for at most one response. Nodes without valid review records skip the response step; the final synthesis still sees the original proposal and the skip reason. The base two-participant flow has 5 node calls; enabling responses can add up to 2 more. Lead summaries and retries are counted separately. A four-participant full-cross configuration would exceed the 12-node limit, so four-participant reviews use regular cross-review instead.
 
-在 **结果对照 → 协作复盘** 查看终审取舍、反例、待核项、授权次数和用量。复盘在本机读取当前快照，无需额度。旧任务缺少结构化核查记录时优先显示终审报告中的风险。可以在节点的 **汇报** 中追查证据来源。核查记录由 Agent 提供，重要决定仍需对照原始材料。
+Use **Result comparison → Retrospective** to see how verdicts were reached, counterexamples, items to verify, authorisation count and usage. Retrospective reads the local snapshot and does not consume quota. When old tasks lack structured review records, the report falls back to risks mentioned in the lead summary. Trace evidence back through the node's **Report** panel. Review records are provided by agents; important decisions still need to be checked against the original materials.
 
-只剩原生授权时，客户端直接显示确认入口，用户仍须逐次授权。CLI 明确报告用量耗尽时，本次流程暂停继续派发该服务同模型的节点，其他可运行的分支继续。可在失败节点使用 **换模型重试** 或等额度恢复后重试。已发出的并行请求可能同时遇到额度错误。CLI 只返回通用错误时，Relay 无法判断额度状态。
+When only native authorisation is left, the client shows the confirmation entry directly and you still authorise each step individually. When a CLI clearly reports quota exhaustion, the current flow pauses dispatching nodes that use that service+model; other runnable branches continue. You can **Retry with another model** on the failed node or wait for quota to reset. In-flight parallel requests may hit quota errors at the same time. When a CLI only returns a generic error, Relay cannot determine whether it was a quota issue.
 
-在联合评审配置中，可以给每位成员指定角色和支持的思考深度。比如让一位核对证据，一位寻找反例，一位估算成本。勾选 **保存为常用模板** 后，按 Ctrl+Shift+T 打开模板库，按名称、步骤或服务查找，检查权限再载入。支持导入不超过 1 MB、最多 12 个节点的流程 JSON。分享模板前请检查指令中的私人信息。
+In the joint-review setup you can assign each member a role and supported reasoning depth — for example, one checks evidence, one looks for counterexamples, one estimates cost. Tick **Save as template** to store this configuration; open the template library with Ctrl+Shift+T, search by name, step or service, check permissions and load. Imports support flow JSON up to 1 MB and 12 nodes. Check templates for private data in instructions before sharing.
 
-只读评审遇到服务失败时，可以单独重试。如果有其他可用答案且依赖关系允许，也可以从失败节点选择略过。确认前会列出受影响的步骤，汇总和报告会标记缺失项。涉及写入或执行命令的流程不提供这项操作。
+Read-only review failures can be retried individually. When other valid answers exist and dependencies allow, you can also **Skip** the failed node. Affected steps are listed before confirming; the synthesis and report mark missing items. Write- or command-execution flows do not offer this option.
 
-- 勾选匿名对照会随机排列第一组已完成的并行答案，隐藏标题、服务和用量，取消勾选可原位揭晓。正文不改写，仍可能含身份线索。
-- 按 Ctrl+F 查找，F3 和 Shift+F3 在两栏前后定位。支持同步滚动、复制原文、查看历史尝试和导出 Markdown。选中一段后点「引用」可带回输入框，保留已有草稿，确认文字后再发送。未选中时会引用整份回答。
+- When **Anonymous comparison** is enabled, the first batch of completed parallel answers are shuffled and titles, services and usage are hidden — untick to reveal them in place. The body is not rewritten and may still contain identity clues.
+- Ctrl+F searches, F3 and Shift+F3 move back and forth across the two columns. Supports sync scrolling, copying originals, viewing previous attempts and exporting Markdown. Highlight text and click **Quote** to bring it back into the input box, preserving the current draft; send after confirming. When nothing is highlighted, the entire reply is quoted.
 
-导出的报告只整理当前有内容的步骤，模型回答本身仍可能引用敏感信息。**完整 ZIP** 还包含请求、运行记录和改动信息，分享前请检查。
+The exported report only summarises steps with content; model answers themselves may still contain sensitive references. The **full ZIP** additionally includes requests, run records and change information — review before sharing.
 
-## 如何选工作流
+## How to pick a workflow
 
-| 目标 | 入口 |
+| Goal | Where to start |
 | --- | --- |
-| 自定义分工 | 描述人数、角色、验收条件，点生成方案。点编辑方案可改节点、依赖、服务或确认点 |
-| 只比较答案 | 联合评审，关闭交叉复核 |
-| 讨论后再写文件 | 并行研讨，在综合决策处确认 |
-| 改代码并复查 | 开发与评审，为执行测试的节点选择具备命令权限的 Agent |
-| 写作、研究和建模 | 调研与写作、深度评审或数模竞赛。人工核对来源、计算、结果和提交规则 |
-| 保存团队自己的流程 | 编辑方案中保存模板或导出 JSON。可从编辑器导入 JSON |
+| Custom division of labour | Describe the number of participants, roles and acceptance criteria, then click Generate plan. Use Edit plan to change nodes, dependencies, services or confirmation points |
+| Only compare answers | Joint review, cross-review off |
+| Discuss first, then write | Parallel discussion, confirm at synthesis |
+| Change code and review it | Develop and review — pick an agent with command permissions for execution/test nodes |
+| Writing, research and modelling | Research writing, deep review or modelling exercise. Human-verified sources, calculations, results and submission rules |
+| Save your team's workflow | Save template or export JSON from the plan editor. You can also import JSON from the editor |
 
-- **复用与恢复**　会话右上角可以复制为新草稿，保留目标、计划和项目，重置结果与授权。草稿最多保留 12 份旧计划，可恢复为新版本。
-- **失败恢复**　失败节点可以单独重试，或换模型重试。整次重试会处理失败或取消的节点。换模型前请确认新服务可以读取相关材料。
-- **管理会话**　右键列表可重命名、置顶、归档。搜索框右侧可筛选待处理、运行中、草稿、已完成或已归档会话。
-- **控制调用量**　设置里的“关键时刻”会让已就绪节点先执行，空闲时合并汇报。还可选每批完成后汇报，或只在你发消息时唤醒。新会话默认关键时刻。每次任务可限制总控唤醒次数，节点、草稿聊天、规划和重试单独调用。用量只统计服务实际返回的运行数据，不是费用上限。
+- **Reuse and resume**　Copy any session to a new draft from the top-right action — goal, plan and project are kept; results and authorisations are reset. Drafts keep up to 12 old plan versions that you can restore as new revisions.
+- **Failure recovery**　Failed nodes can be retried individually, or retried with another model. A full retry processes failed or cancelled nodes. Before switching models, confirm the new service can read the relevant materials.
+- **Manage sessions**　Right-click the list to rename, pin or archive. The filter buttons on the right of the search box show pending, running, drafts, completed or archived sessions.
+- **Control call volume**　The **Critical moment** setting lets ready nodes execute first and merges reports when idle. You can also choose to report after each batch, or only wake up when you send a message. New sessions default to **Critical moment**. Each task can cap the total lead-agent wake-up count; nodes, draft chat, planning and retries are called separately. Usage counts actual runtime data returned by the service, not a cost cap.
 
-## 处理分歧和交付
+## Handling disagreements and deliverables
 
-- **待处理事项**　进度卡 可以展开分工。其他待确认事项直接显示在卡片里。点对应行或按 F6 切换，侧栏会分别保留正在填写的意见。意见仅保留到关闭客户端。失败节点可在侧栏选用另一模型重试。原生执行即使失败也可能写入项目，重试前会重新请求授权。
-- **追问总控**　工作流里的补充消息也会等待上一次回复。进度条的「停止」只中止这次追问，其他节点继续工作。右上角的「停止」结束整次运行。
-- **交付包**　按 Ctrl+Shift+E 预览并勾选交付内容。默认选中依赖图终点的已完成答案，其他完成的输出和有快照的项目文件可手选。勾选的答案放在 `answers/`，文件放在 `files/`。文件来自运行时记录，后续外部编辑不包含在内。已删除、已撤销、未纳入快照的文件不会出现。请检查输出和二进制文件本身是否包含不适合分享的内容。
-- **完整记录**　Ctrl+E 用于个人归档与复盘。包含原始记录、会话、提示、上下文、附件路径与文件差异，可能带有私人数据，分享前务必逐项检查。
+- **Pending items**　The progress card can expand the division of labour. Other confirmation items appear directly in the card. Click the row or press F6 to switch; the sidebar preserves drafts for each item. Draft comments are only kept until the client closes. Failed nodes can retry with another model from the sidebar. Native execution may have written to the project even if it failed — re-authorisation is requested before retrying.
+- **Follow-up to lead agent**　Follow-up messages during a workflow also wait for the previous reply. The **Stop** button on the progress bar only aborts this follow-up; other nodes keep running. The top-right **Stop** ends the whole run.
+- **Delivery bundle**　Ctrl+Shift+E previews and lets you select delivery content. By default completed answers at terminal dependency nodes are included; other completed outputs and snapshot files can be hand-selected. Selected answers go under `answers/`, files under `files/`. Files come from the runtime snapshot; later external edits are not included. Deleted, withdrawn or non-snapshot files do not appear. Always verify output and binary files for shareability.
+- **Complete record**　Ctrl+E is for personal archiving and retrospective. Contains raw records, session data, prompts, context, attachment paths and file diffs — likely to contain private data; inspect every item before sharing.
 
-## 文件、权限和隐私
+## Files, permissions and privacy
 
-| CLI | 分析模式 | 逐次授权后执行 |
+| CLI | Analysis mode | Per-authorisation execution |
 | --- | --- | --- |
 | Codex | read-only | workspace-write |
 | Claude Code | plan | acceptEdits |
@@ -104,23 +104,23 @@
 | Gemini CLI | plan | auto_edit |
 | OpenCode | plan | build |
 
-- **只绑定可信目录。** 从草稿对话开始，CLI 就能查阅项目。选中的附件仅指明阅读重点。CLI 可能执行项目或用户配置的工具、钩子与插件，具体边界取决于本机 CLI 的权限策略。计划模式不保证操作系统级只读隔离。
-- 运行前授权只对当前执行节点的一次尝试生效。Relay 不会代为跳过 CLI 内部审批。非交互运行时需另行审批的操作可能失败。只分析的工作流不允许总控自行增加执行节点。
-- 可在运行结束后撤销全部或单个文件的改动。检测到外部修改会跳过。常见凭据、链接和超限文件等可能不在快照中。单文件上限 8 MB，原生快照合计 96 MB，原生改动超过 100 个文件或 16 MB 时无法完整撤销。
-- 可在设置里开启 Git 检查点，仅覆盖已跟踪文件。还原检查点会覆盖这些文件后来的工作区改动。重要项目请独立备份或提交。
-- 新的 Agent 配置在程序旁的 `agents.local.toml`，会话在 `.relay/`。源码模式使用仓库根目录，打包版使用 exe 所在目录。密钥由各 CLI 管理。请勿提交本地数据或在提示词中粘贴密钥。
+- **Only bind trusted folders.** From the draft conversation onwards the CLI can read the project. Selected attachments only mark priority materials. CLIs may run project- or user-configured tools, hooks and plugins; the exact boundary is determined by each local CLI's permission policy. Plan mode does not guarantee OS-level read-only isolation.
+- Pre-run authorisation applies to a single attempt of the current execution node. Relay does not skip CLI internal approvals on your behalf. Non-interactive operations that need further approval may fail. Analysis-only workflows do not let the lead agent add execution nodes on its own.
+- You can undo all or individual file changes after the run ends. Changes detected as external modifications are skipped. Common credentials, links and oversize files may not appear in snapshots. Single files cap at 8 MB; the full native snapshot caps at 96 MB; native changes exceeding 100 files or 16 MiB cannot be undone fully.
+- You can enable Git checkpoints in Settings — only tracked files are covered. Restoring a checkpoint overwrites later workspace changes to those files. For critical projects, back up or commit independently.
+- New agent configurations go into `agents.local.toml` next to the executable; sessions live under `.relay/`. In source mode ROOT points at the repository; packaged builds point at the exe directory. Secrets are managed by each CLI. Never commit local data or paste secrets into prompts.
 
-## 快捷键
+## Keyboard shortcuts
 
-| 操作 | 快捷键 |
+| Action | Shortcut |
 | --- | --- |
-| 新会话 / 定位输入框 / 搜索会话 | Ctrl+N / Ctrl+K / Ctrl+P |
-| 打开快捷命令 | 空输入框按 / 或 Ctrl+/ |
-| 查找当前对话 / 回到最新 | Ctrl+F / Ctrl+End |
-| 联合评审 / 结果对照 | Ctrl+Shift+R / Ctrl+Shift+O |
-| 工作流模板库 | Ctrl+Shift+T |
-| 工作流 / 对话 | Ctrl+B / Ctrl+Shift+B |
-| 会话列表 / 工作区文件 | Ctrl+1 / Ctrl+2 |
-| 下一项待处理 / 撤销本次改动 | F6 / Ctrl+Shift+Z |
-| 选择交付内容 / 导出完整记录 | Ctrl+Shift+E / Ctrl+E |
-| 刷新 / 帮助 | F5 / F1 |
+| New session / Focus input / Search sessions | Ctrl+N / Ctrl+K / Ctrl+P |
+| Quick commands | `/` in empty input or Ctrl+/ |
+| Find in current conversation / Jump to latest | Ctrl+F / Ctrl+End |
+| Joint review / Result comparison | Ctrl+Shift+R / Ctrl+Shift+O |
+| Workflow template library | Ctrl+Shift+T |
+| Workflow / Conversation | Ctrl+B / Ctrl+Shift+B |
+| Session list / Workspace files | Ctrl+1 / Ctrl+2 |
+| Next pending item / Undo this change | F6 / Ctrl+Shift+Z |
+| Choose delivery content / Export complete record | Ctrl+Shift+E / Ctrl+E |
+| Refresh / Help | F5 / F1 |

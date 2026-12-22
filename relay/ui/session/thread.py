@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core.state import ChatLine, Run
+from ...core.sessions.models import ChatLine, Run
 from .. import theme
 from ..widgets.motion import ActionButton
 from .activity import StatusCard
@@ -36,15 +36,32 @@ class ThreadView(QScrollArea):
         self.run = None
         self.page_size = 20
         self.busy = False
-        self.jump = ActionButton("回到最新", self.viewport())
+        self.jump = ActionButton(self.tr("Back to latest"), self.viewport())
         self.jump.setObjectName("Jump")
         theme.set_icon(self.jump, "chevron-down", theme.ACCENT, 16)
-        self.jump.setToolTip("回到最新消息 · Ctrl+End")
+        self.jump.setToolTip(self.tr("Back to the latest message · Ctrl+End"))
         self.jump.clicked.connect(self.jump_latest)
         self.jump.hide()
         self.verticalScrollBar().valueChanged.connect(self._position_jump)
         self.verticalScrollBar().rangeChanged.connect(self._position_jump)
         self._reset()
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.jump.setText(self.tr("Back to latest"))
+        self.jump.setToolTip(self.tr("Back to the latest message · Ctrl+End"))
+        self.earlier.setText(self.tr("Load earlier messages"))
+        if self.run is not None:
+            expanded = bool(self.plan_card and self.plan_card.inspect.isChecked())
+            self._footer(self.run)
+            if self.plan_card and expanded:
+                self.plan_card.inspect.setChecked(True)
+            self.activity = self.result if self.run.status == "running" else None
+            if self.result:
+                self.result.refresh(self.run)
 
     def _position_jump(self):
         bar = self.verticalScrollBar()
@@ -93,7 +110,7 @@ class ThreadView(QScrollArea):
         self.shown = []
         self.first_line = 0
         self.footer_key = None
-        self.earlier = ActionButton("查看更早的消息")
+        self.earlier = ActionButton(self.tr("Load earlier messages"))
         self.earlier.setObjectName("Tool")
         self.earlier.clicked.connect(self._load_earlier)
         self.earlier.hide()
@@ -238,7 +255,11 @@ class ThreadView(QScrollArea):
             if line.role == "user":
                 self.entries.append(self._user(line.text))
                 if line.stopped:
-                    self._note("已停止回复，此条不再作为后续总控的指令。")
+                    self._note(
+                        self.tr(
+                            "Reply stopped; this message will not guide the lead agent further."
+                        )
+                    )
             elif line.role == "controller":
                 reply = Reply(line.text)
                 self.entries.append(reply)

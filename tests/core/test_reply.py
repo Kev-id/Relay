@@ -71,7 +71,7 @@ def test_receipt_is_tied_to_the_user_request_and_not_the_previous_report(tmp_pat
             service.responses.put_nowait("received")
             result = await reply
             assert result.chat[-1].text == "received"
-            assert stages == ["已交给总控", "等待总控回复"]
+            assert stages == ["handoff", "lead_reply"]
             assert not rt.replies
             await rt.shutdown()
 

@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from ...providers import RelayError, Target, unavailable
 from ..blueprint import Blueprint, Node
-from ..state import MAX_NODES, MAX_PARALLEL, ChatLine, Step
+from ..sessions.models import MAX_NODES, MAX_PARALLEL, ChatLine, Step
 from .models import (
     ACTIONS,
     CloseNode,

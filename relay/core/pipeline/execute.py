@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 
 from ...providers import Providers
-from ..state import Run
+from ..sessions.models import Run
 from .node import NodeMixin
 from .reply import Reply
 from .runner import RunnerMixin

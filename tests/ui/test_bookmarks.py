@@ -89,16 +89,16 @@ def test_reply_context_menu_items(app):
     reply = Reply("完整文本")
     menu = reply.build_menu("")
     labels = [action.text() for action in menu.actions()]
-    assert "复制全文" in labels
-    assert "收集到灵感箱" not in labels  # 未绑定工具时不显示
+    assert "Copy all" in labels
+    assert "Save to inbox" not in labels  # 未绑定工具时不显示
 
     ReplyTools(reply, "完整文本")
     menu = reply.build_menu("选中的一句")
     labels = [action.text() for action in menu.actions()]
-    assert "复制选中内容" in labels
-    assert "收集到灵感箱" in labels
-    assert "收藏这条回复" in labels
-    assert "导出为 Markdown" in labels
+    assert "Copy selection" in labels
+    assert "Save to inbox" in labels
+    assert "Save this reply" in labels
+    assert "Export as Markdown" in labels
 
 
 def test_reply_menu_collect_copies_and_emits(app):
@@ -106,7 +106,7 @@ def test_reply_menu_collect_copies_and_emits(app):
     tools = ReplyTools(reply, "完整文本")
     seen = []
     tools.bookmark_requested.connect(lambda t, s: seen.append((t, s)))
-    action = next(a for a in reply.build_menu("选中的段落").actions() if "收集" in a.text())
+    action = next(a for a in reply.build_menu("选中的段落").actions() if "inbox" in a.text())
     action.trigger()
     assert seen == [("选中的段落", "Relay")]
 

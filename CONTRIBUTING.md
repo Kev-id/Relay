@@ -1,6 +1,6 @@
 # Contributing to Relay
 
-欢迎用中文或英文提交问题和补丁。请先说明你想完成的任务、当前行为和预期结果。界面改动请提供使用虚构数据的前后对比。
+Report issues and patches in either language. Describe the task you want done, current behavior and expected outcome. For UI changes, include before/after screenshots with synthetic data.
 
 ## Develop on Windows
 

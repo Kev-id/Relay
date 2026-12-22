@@ -57,21 +57,21 @@ class DiffDialog(QDialog):
     def __init__(self, change, parent=None, can_revert: bool = False):
         super().__init__(parent)
         self.path = change.path
-        self.setWindowTitle("文件差异 · " + change.path)
+        self.setWindowTitle(self.tr("File diff · ") + change.path)
         self.resize(920, 660)
         title = QLabel(change.path)
         title.setObjectName("Title")
         summary = QLabel(
-            "新建文件"
+            self.tr("New file")
             if change.before is None
-            else "删除文件"
+            else self.tr("Deleted file")
             if change.after is None
-            else f"{len(change.before):,} → {len(change.after):,} 字节"
+            else self.tr("{:,} → {:,} bytes").format(len(change.before), len(change.after))
         )
         summary.setObjectName("Dim")
         view = QTextBrowser()
         view.setHtml(diff_html(change))
-        close = QPushButton("关闭")
+        close = QPushButton(self.tr("Close"))
         theme.set_icon(close, "x", theme.MUTED, 15)
         close.clicked.connect(self.accept)
         top = QHBoxLayout()
@@ -79,14 +79,14 @@ class DiffDialog(QDialog):
         top.addWidget(title)
         top.addWidget(summary, 1)
         if change.before is not None:
-            edit = QPushButton("在编辑器中打开")
+            edit = QPushButton(self.tr("Open in editor"))
             theme.set_icon(edit, "pencil", theme.TEXT2, 15)
             edit.clicked.connect(self._edit)
             top.addWidget(edit)
         if can_revert:
-            revert = QPushButton("还原这个文件")
+            revert = QPushButton(self.tr("Revert this file"))
             revert.setObjectName("Danger")
-            revert.setToolTip("只把这个文件还原到本次运行写入前")
+            revert.setToolTip(self.tr("Restore only this file to the state before this run"))
             theme.set_icon(revert, "undo-2", theme.RED, 15)
             revert.clicked.connect(self._revert)
             top.addWidget(revert)
@@ -112,12 +112,13 @@ class ChangeList(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._changes: list = []
         self.list = QListWidget()
         self.list.itemDoubleClicked.connect(self._open)
-        self.hint = QLabel("这一步没有文件改动")
+        self.hint = QLabel(self.tr("No file changes in this step"))
         self.hint.setObjectName("Dim")
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.tip = QLabel("双击改动查看逐行差异")
+        self.tip = QLabel(self.tr("Double-click a change to see the line-by-line diff"))
         self.tip.setStyleSheet(f"color: {theme.DIM}; font-size: {theme.TINY}px;")
         self.tip.hide()
         box = QVBoxLayout(self)
@@ -129,16 +130,22 @@ class ChangeList(QWidget):
         box.addWidget(divider())
         self.list.hide()
 
+    def retranslate(self):
+        self.hint.setText(self.tr("No file changes in this step"))
+        self.tip.setText(self.tr("Double-click a change to see the line-by-line diff"))
+        self.set_changes(self._changes)
+
     def set_changes(self, changes):
+        self._changes = list(changes)
         self.list.clear()
-        for change in changes:
+        for change in self._changes:
             label = change.path
             if change.before is None:
-                tag = "新增"
+                tag = self.tr("New")
             elif change.after is None:
-                tag = "删除"
+                tag = self.tr("Deleted")
             else:
-                tag = "修改"
+                tag = self.tr("Modified")
             item = QListWidgetItem(f"{tag}   {label}")
             item.setData(PATH_ROLE, change)
             if change.before is None:
@@ -146,9 +153,9 @@ class ChangeList(QWidget):
             elif change.after is None:
                 item.setForeground(QColor(theme.RED))
             self.list.addItem(item)
-        self.list.setVisible(bool(changes))
-        self.tip.setVisible(bool(changes))
-        self.hint.setVisible(not changes)
+        self.list.setVisible(bool(self._changes))
+        self.tip.setVisible(bool(self._changes))
+        self.hint.setVisible(not self._changes)
 
     def _open(self, item: QListWidgetItem):
         self.open_diff.emit(item.data(PATH_ROLE))

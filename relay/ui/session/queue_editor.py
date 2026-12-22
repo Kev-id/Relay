@@ -1,6 +1,6 @@
 """只修改队列的副本。打开编辑器不影响在途请求，保存前不改真实队列。"""
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QDialog,
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.turn import Turn
+from ..labels import turn_label
 from ..settings.quick_picker import DEPTH_LABELS
 from ..widgets.motion import ActionButton
 
@@ -35,19 +36,19 @@ def _label(style):
 class QueueEditor(QDialog):
     def __init__(self, queue: list[Turn], parent=None, *, backends=None):
         super().__init__(parent)
-        self.setWindowTitle("编辑发送队列")
+        self.setWindowTitle(self.tr("Edit the send queue"))
         self.resize(780, 448)
         self.turns = list(queue)
         self.backends = backends or {}
         self.resume = False
         self.list = QListWidget()
-        self.list.setAccessibleName("待发送消息")
+        self.list.setAccessibleName(self.tr("Messages to send"))
         self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.currentRowChanged.connect(self._select)
-        self.up = _button("上移", lambda: self.move_turn(-1))
-        self.down = _button("下移", lambda: self.move_turn(1))
-        self.remove = _button("移除", self.remove_turn)
+        self.up = _button(self.tr("Move up"), lambda: self.move_turn(-1))
+        self.down = _button(self.tr("Move down"), lambda: self.move_turn(1))
+        self.remove = _button(self.tr("Remove"), self.remove_turn)
         controls = QHBoxLayout()
         for button in (self.up, self.down, self.remove):
             controls.addWidget(button)
@@ -59,7 +60,7 @@ class QueueEditor(QDialog):
         self.meta = _label("CardTitle")
         self.files = _label("Muted")
         self.editor = QPlainTextEdit()
-        self.editor.setAccessibleName("修改消息正文")
+        self.editor.setAccessibleName(self.tr("Edit the message text"))
         self.editor.textChanged.connect(self._changed)
         self.count = _label("Muted")
         right = QVBoxLayout()
@@ -73,13 +74,18 @@ class QueueEditor(QDialog):
         body.addLayout(right, 3)
 
         hint = _label("Muted")
-        hint.setText("编辑时暂停自动发送，当前回复会继续。关闭后保持暂停，除非选择继续发送。")
-        self.save = _button("保存并暂停", self.accept, "Secondary")
-        self.proceed = _button("保存并继续", self._proceed, "Primary")
+        hint.setText(
+            self.tr(
+                "Editing pauses auto-send; the reply in flight continues. It stays paused "
+                "after closing unless you choose to resume."
+            )
+        )
+        self.save = _button(self.tr("Save and pause"), self.accept, "Secondary")
+        self.proceed = _button(self.tr("Save and resume"), self._proceed, "Primary")
         self.status = _label("Muted")
         foot = QHBoxLayout()
         foot.addWidget(self.status, 1)
-        foot.addWidget(_button("取消", self.reject))
+        foot.addWidget(_button(self.tr("Cancel"), self.reject))
         foot.addWidget(self.save)
         foot.addWidget(self.proceed)
         box = QVBoxLayout(self)
@@ -101,7 +107,9 @@ class QueueEditor(QDialog):
 
     def _title(self, index):
         turn = self.turns[index]
-        text = " ".join(turn.text.split()) or (turn.flow.name if turn.flow else turn.title)
+        text = " ".join(turn.text.split()) or (
+            turn.flow.name if turn.flow else turn_label(turn.kind)
+        )
         return f"{index + 1}    {text[:100]}"
 
     def _select(self, index):
@@ -113,24 +121,34 @@ class QueueEditor(QDialog):
         with QSignalBlocker(self.editor):
             self.editor.setPlainText(turn.text if turn else "")
         if not turn:
-            self.meta.setText("保存后将清空待发送队列")
+            self.meta.setText(self.tr("Saving will empty the send queue"))
             self.files.hide()
         else:
             target = turn.selection.target
-            info = [turn.title]
+            info = [turn_label(turn.kind)]
             if target and turn.kind != "template":
                 service = self.backends.get(target.provider)
                 info.extend(
-                    [service.label if service else target.provider, target.model or "默认模型"]
+                    [
+                        service.label if service else target.provider,
+                        target.model or self.tr("Default model"),
+                    ]
                 )
                 if target.reasoning:
-                    info.append(f"深度{DEPTH_LABELS.get(target.reasoning, target.reasoning)}")
+                    label = DEPTH_LABELS.get(target.reasoning, target.reasoning)
+                    info.append(
+                        self.tr("Reasoning {}").format(
+                            QCoreApplication.translate("labels", label)
+                        )
+                    )
             elif turn.flow:
                 info.append(turn.flow.name)
             self.meta.setText(" · ".join(info))
             files = turn.selection.files
             self.files.setVisible(bool(files))
-            self.files.setText(f"{len(files)} 个附件 · " + "、".join(files)[:100])
+            self.files.setText(
+                self.tr("{} attachments · {}").format(len(files), ", ".join(files)[:100])
+            )
             self.files.setToolTip("\n".join(files))
         self._validate(index)
 
@@ -153,7 +171,9 @@ class QueueEditor(QDialog):
             None,
         )
         self.status.setText(
-            f"请检查第 {invalid} 条的正文或长度" if invalid else f"待发送 · {len(self.turns)}"
+            self.tr("Check the text or length of item {}").format(invalid)
+            if invalid
+            else self.tr("To send · {}").format(len(self.turns))
         )
         self.count.setText(f"{len(self.turns[index].text):,} / 8,000" if index >= 0 else "")
         self.save.setEnabled(invalid is None)

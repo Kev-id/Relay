@@ -8,17 +8,14 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import ROOT
-
-
-class RelayError(Exception):
-    """可直接向用户展示的错误。避免把上游响应、请求头或环境变量写入日志。"""
+from ..errors import Fault, RelayError
 
 
 class QuotaExceeded(RelayError):
     """明确的用量限制。短暂的连接错误、普通限速仍走原重试策略。"""
 
     def __init__(self, kind: str):
-        super().__init__(f"{kind} 可用额度已耗尽，请等待额度恢复或换模型重试")
+        super().__init__(Fault.QUOTA, kind)
 
 
 class Target(BaseModel):
@@ -103,7 +100,7 @@ MAX_RESPONSE = 120_000
 
 def nonempty(text: object) -> str:
     if not isinstance(text, str) or not text.strip():
-        raise RelayError("模型没有返回有效文本")
+        raise RelayError(Fault.EMPTY_RESPONSE)
     if len(text) > MAX_RESPONSE:
-        raise RelayError("单次返回超过 12 万字符，请缩小任务范围")
+        raise RelayError(Fault.LONG_RESPONSE)
     return text.strip()

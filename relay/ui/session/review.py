@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.review import review_flow
-from ...core.state import MAX_NODES
+from ...core.sessions.models import MAX_NODES
 from ...providers import Backend, Target
 from .. import theme
 from ..settings.model_choice import ModelChoice
@@ -62,40 +62,53 @@ class Participant(QWidget):
 class ReviewDialog(QDialog):
     def __init__(self, backends: dict[str, Backend], chair: Target, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("联合评审")
+        self.setWindowTitle(self.tr("Collaborative review"))
         self.setMinimumWidth(770)
         self.chair = chair
         self.flow = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 20)
         layout.setSpacing(14)
-        title = QLabel("让成员独立作答")
+        title = QLabel(self.tr("Let members answer independently"))
         title.setObjectName("Title")
         layout.addWidget(title)
         note = QLabel(
-            "依次选择服务、模型、思考深度和角色。也可以直接输入模型 ID 或自定义分工。"
+            self.tr(
+                "Pick a service, model, reasoning effort and role for each member. You can also "
+                "type a model ID or assign custom roles."
+            )
         )
         note.setObjectName("Muted")
         layout.addWidget(note)
         self.count = QComboBox()
         for i in range(2, 5):
-            self.count.addItem(f"{i} 位", i)
+            self.count.addItem(self.tr("{} members").format(i), i)
         self.form = QFormLayout()
         self.form.setVerticalSpacing(10)
-        self.form.addRow("参与人数", self.count)
+        self.form.addRow(self.tr("Participants"), self.count)
         self.members = []
         keys = [chair.provider, *(key for key in backends if key != chair.provider)]
         for i in range(4):
             target = chair if not i else Target(provider=keys[i % len(keys)])
             row = Participant(backends, target)
-            self.form.addRow(f"方案 {chr(65 + i)}", row)
+            self.form.addRow(self.tr("Plan {}").format(chr(65 + i)), row)
             self.members.append(row)
         layout.addLayout(self.form)
-        self.cross = QCheckBox("交叉复核　每位成员再审阅另一份方案")
+        self.cross = QCheckBox(self.tr("Cross-check　each member also reviews another plan"))
         self.cross.setChecked(True)
         layout.addWidget(self.cross)
-        self.respond = QCheckBox("回应质疑　有关键反例或证据缺口时，请原作者回应一轮")
-        self.respond.setToolTip("适用于 2 或 3 位成员的交叉复核。每份原案最多额外调用一次。")
+        self.respond = QCheckBox(
+            self.tr(
+                "Respond to objections　the original author answers once on key "
+                "counterexamples or evidence gaps"
+            )
+        )
+        self.respond.setToolTip(
+            self.tr(
+                "For cross-checks with 2 or 3 members. Each original plan gets at most "
+                "one extra call."
+            )
+        )
         layout.addWidget(self.respond)
         self.summary = QLabel()
         self.summary.setTextFormat(Qt.TextFormat.PlainText)
@@ -104,24 +117,29 @@ class ReviewDialog(QDialog):
             f"color:{theme.ACCENT_DARK};background:{theme.ACCENT_BG};padding:12px;border-radius:8px;"
         )
         layout.addWidget(self.summary)
-        hint = QLabel("只读工作流。所选服务会收到任务与附件，并可按需查阅项目。")
+        hint = QLabel(
+            self.tr(
+                "Read-only workflow. The selected services receive the task and attachments "
+                "and may consult the project as needed."
+            )
+        )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
         layout.addWidget(hint)
         remember = QHBoxLayout()
-        self.remember = QCheckBox("保存为常用模板")
+        self.remember = QCheckBox(self.tr("Save as a template"))
         self.name = QLineEdit()
         self.name.setMaxLength(64)
-        self.name.setPlaceholderText("给这组分工起个名字，例如  产品方案评审")
+        self.name.setPlaceholderText(self.tr("Name this split, e.g.  product plan review"))
         self.name.hide()
         self.remember.toggled.connect(self.name.setVisible)
         remember.addWidget(self.remember)
         remember.addWidget(self.name, 1)
         layout.addLayout(remember)
         foot = QHBoxLayout()
-        cancel = ActionButton("取消")
+        cancel = ActionButton(self.tr("Cancel"))
         cancel.clicked.connect(self.reject)
-        confirm = ActionButton("生成评审方案")
+        confirm = ActionButton(self.tr("Generate review plan"))
         confirm.setObjectName("Primary")
         confirm.setDefault(True)
         confirm.clicked.connect(self.accept)
@@ -139,14 +157,18 @@ class ReviewDialog(QDialog):
         n = self.count.currentData()
         for i, row in enumerate(self.members):
             self.form.setRowVisible(row, i < n)
-        middle = f"  →  {n} 份复核" if self.cross.isChecked() else ""
+        middle = self.tr("  →  {} cross-checks").format(n) if self.cross.isChecked() else ""
         self.respond.setEnabled(self.cross.isChecked() and 3 * n + 1 <= MAX_NODES)
         if self.respond.isEnabled() and self.respond.isChecked():
-            middle += f"  →  0 至 {n} 份回应"
+            middle += self.tr("  →  0–{} responses").format(n)
         total = n * (2 if self.cross.isChecked() else 1) + 1
         self.summary.setText(
-            f"{n} 份方案{middle}  →  {self.chair_name} 汇总"
-            f"\n基础流程 {total} 次节点调用，另计可选回应、重试和总控汇报"
+            self.tr("{} plans{}  →  {} summarizes").format(n, middle, self.chair_name)
+            + "\n"
+            + self.tr(
+                "Base flow: {} node calls, plus optional responses, retries and the lead "
+                "agent's report"
+            ).format(total)
         )
         self.adjustSize()
 
@@ -161,13 +183,16 @@ class ReviewDialog(QDialog):
             )
         except ValueError:
             self.summary.setText(
-                "模型 ID 格式不正确。请检查空格和特殊字符，留空使用服务默认值。"
+                self.tr(
+                    "Invalid model ID. Check for spaces or special characters; leave empty "
+                    "to use the service default."
+                )
             )
             return
         if self.remember.isChecked():
             name = self.name.text().strip()
             if not name:
-                self.summary.setText("请输入模板名称，方便下次复用")
+                self.summary.setText(self.tr("Enter a template name so you can reuse it"))
                 self.name.setFocus()
                 return
             self.flow.name = name

@@ -9,6 +9,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
+from ..errors import Fault
 from .base import RelayError, cli_command, nonempty
 from .events import EventStream, check_quota
 
@@ -20,7 +21,7 @@ def parse_cli(kind: str, stdout: bytes, usage: Callable[[int], None] | None = No
         data = json.loads(stdout)
         if data.get("error"):
             check_quota(kind, str(data["error"]))
-            raise RelayError("Gemini CLI 返回错误，请检查登录和权限")
+            raise RelayError(Fault.GEMINI_FAILED)
         return nonempty(data.get("response"))
     stream = EventStream(kind, usage)
     for line in stdout.splitlines():
@@ -59,7 +60,7 @@ def cli_flags(
     elif kind == "opencode":
         flags = ["run", "--format", "json", "--agent", "build" if writable else "plan"]
     else:
-        raise RelayError("不支持的 CLI Agent")
+        raise RelayError(Fault.UNSUPPORTED_CLI)
     if model:
         flags += ["--model", model]
     if reasoning:
@@ -82,7 +83,7 @@ async def _exchange(process, kind, payload, usage, log, preview):
             for data in (diagnostics, output):
                 if data:
                     check_quota(kind, data[-8192:].decode("utf-8", errors="replace"))
-            raise RelayError(f"{kind} 退出码 {process.returncode}，请检查登录、权限和 CLI 版本")
+            raise RelayError(Fault.EXIT_CODE, kind, process.returncode)
         return parse_cli(kind, output, usage)
 
     stream = EventStream(kind, usage, log, preview)
@@ -108,7 +109,7 @@ async def _exchange(process, kind, payload, usage, log, preview):
             writer.cancel()
             await asyncio.gather(writer, return_exceptions=True)
     if process.returncode and not stream.error:
-        raise RelayError(f"{kind} 退出码 {process.returncode}，请检查登录、权限和 CLI 版本")
+        raise RelayError(Fault.EXIT_CODE, kind, process.returncode)
     return stream.result()
 
 
@@ -127,9 +128,9 @@ async def cli(
 ) -> str:
     command = cli_command(kind)
     if not command:
-        raise RelayError(f"找不到 {kind}")
+        raise RelayError(Fault.MISSING_CLI, kind)
     if writable and not folder:
-        raise RelayError("执行前请先绑定项目")
+        raise RelayError(Fault.BIND_PROJECT)
     payload = f"{system}\n\n{user}"
     flags = cli_flags(kind, model, reasoning, writable=writable)
     if kind in {"gemini", "agy"}:

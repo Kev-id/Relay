@@ -3,6 +3,7 @@
 import asyncio
 from pathlib import Path
 
+from ..errors import Fault
 from .base import Backend, RelayError, Target, unavailable
 from .cli import cli
 
@@ -14,11 +15,9 @@ class Providers:
     def resolve(self, target: Target) -> Backend:
         backend = self.backends.get(target.provider)
         if not backend:
-            raise RelayError(
-                f"找不到 Agent「{target.provider}」，请在模型列表重新选择 CLI。旧 API 模型可通过 OpenCode 接入"
-            )
-        if error := unavailable(backend):
-            raise RelayError(error)
+            raise RelayError(Fault.UNKNOWN_AGENT, target.provider)
+        if unavailable(backend):
+            raise RelayError(Fault.MISSING_CLI, backend.label)
         return backend
 
     async def ask(
@@ -36,11 +35,11 @@ class Providers:
     ) -> str:
         backend = self.resolve(target)
         if writable and folder is None:
-            raise RelayError("执行前请先绑定项目")
+            raise RelayError(Fault.BIND_PROJECT)
         if folder is not None:
             folder = await asyncio.to_thread(folder.resolve)
             if not folder.is_dir() or folder == folder.parent:
-                raise RelayError("项目目录不可用，请重新选择工作区")
+                raise RelayError(Fault.INVALID_PROJECT)
         try:
             async with asyncio.timeout(seconds):
                 return await cli(
@@ -56,7 +55,7 @@ class Providers:
                     preview=preview,
                 )
         except TimeoutError as exc:
-            raise RelayError(f"{backend.label} 响应超时，已停止此步") from exc
+            raise RelayError(Fault.TIMEOUT, backend.label) from exc
         except OSError as exc:
             detail = (
                 "磁盘空间不足"
@@ -65,4 +64,4 @@ class Providers:
             )
             raise RelayError(f"无法运行 {backend.label}，{detail}") from exc
         except (KeyError, TypeError, IndexError, ValueError) as exc:
-            raise RelayError(f"{backend.label} 的输出格式异常，请检查 CLI 版本") from exc
+            raise RelayError(Fault.BAD_RESPONSE, backend.label) from exc

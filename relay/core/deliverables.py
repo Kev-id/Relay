@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from ..providers import RelayError
 from .progress import Progress
-from .state import Run
+from .sessions.models import Run
 from .workspace import allowed
 
 

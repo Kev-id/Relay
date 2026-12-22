@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ...providers import QuotaExceeded, RelayError
 from ..blueprint import Node
-from ..state import Report, Step
+from ..sessions.models import Report, Step
 from ..turn import checked_files
 from ..workspace import Workspace, compare
 from .models import structured

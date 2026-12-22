@@ -15,7 +15,9 @@ class CommandMenu(Flyout):
         layout.setContentsMargins(10, 10, 10, 8)
         self.search = QLineEdit()
         self.search.setObjectName("SessionSearch")
-        self.search.setPlaceholderText("输入命令或关键词 · ↑↓ 选择，回车执行")
+        self.search.setPlaceholderText(
+            self.tr("Type a command or keyword · ↑↓ to choose, Enter to run")
+        )
         self.search.textChanged.connect(self.populate)
         self.search.returnPressed.connect(lambda: self.choose(self.choices.currentItem()))
         self.choices = QListWidget()
@@ -43,7 +45,9 @@ class CommandMenu(Flyout):
                 item.setData(Qt.ItemDataRole.UserRole, i)
                 self.choices.addItem(item)
         self.choices.setCurrentRow(0)
-        self.search.setPlaceholderText("输入命令或关键词 · ↑↓ 选择，回车执行")
+        self.search.setPlaceholderText(
+            self.tr("Type a command or keyword · ↑↓ to choose, Enter to run")
+        )
 
     def eventFilter(self, watched, event):
         if watched is self.search and event.type() == QEvent.Type.KeyPress:

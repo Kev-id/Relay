@@ -4,6 +4,7 @@ import re
 from functools import cache
 from string import Template
 
+from PySide6.QtCore import QT_TRANSLATE_NOOP
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication, QGraphicsDropShadowEffect
 
@@ -71,26 +72,29 @@ STATE_BG = {
 }
 
 STATE_LABELS = {
-    "draft": "待规划",
-    "running": "运行中",
-    "completed": "已完成",
-    "waiting": "等待处理",
-    "failed": "失败",
-    "cancelled": "已取消",
-    "skipped": "已跳过",
-    "closed": "已关闭",
-    "idle": "待运行",
+    "draft": QT_TRANSLATE_NOOP("labels", "To plan"),
+    "running": QT_TRANSLATE_NOOP("labels", "Running"),
+    "completed": QT_TRANSLATE_NOOP("labels", "Completed"),
+    "waiting": QT_TRANSLATE_NOOP("labels", "Waiting"),
+    "failed": QT_TRANSLATE_NOOP("labels", "Failed"),
+    "cancelled": QT_TRANSLATE_NOOP("labels", "Cancelled"),
+    "skipped": QT_TRANSLATE_NOOP("labels", "Skipped"),
+    "closed": QT_TRANSLATE_NOOP("labels", "Closed"),
+    "idle": QT_TRANSLATE_NOOP("labels", "Pending"),
 }
 
-MODE_LABELS = {"read": "分析", "native": "执行"}
+MODE_LABELS = {
+    "read": QT_TRANSLATE_NOOP("labels", "Read-only"),
+    "native": QT_TRANSLATE_NOOP("labels", "Execute"),
+}
 RUN_LABELS = {
-    "draft": "未开始",
-    "running": "运行中",
-    "waiting": "等待确认",
-    "completed": "已完成",
-    "failed": "失败",
-    "cancelled": "已取消",
-    "infeasible": "不可行",
+    "draft": QT_TRANSLATE_NOOP("labels", "Not started"),
+    "running": QT_TRANSLATE_NOOP("labels", "Running"),
+    "waiting": QT_TRANSLATE_NOOP("labels", "Waiting for you"),
+    "completed": QT_TRANSLATE_NOOP("labels", "Completed"),
+    "failed": QT_TRANSLATE_NOOP("labels", "Failed"),
+    "cancelled": QT_TRANSLATE_NOOP("labels", "Cancelled"),
+    "infeasible": QT_TRANSLATE_NOOP("labels", "Infeasible"),
 }
 
 BASE = 15

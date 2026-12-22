@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ...providers import RelayError, Target
 from ..blueprint import Node, ReviewTrigger
-from ..state import MAX_PARALLEL, Step
+from ..sessions.models import MAX_PARALLEL, Step
 from ..workspace import checkpoint
 
 

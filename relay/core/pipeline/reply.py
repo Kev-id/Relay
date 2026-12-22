@@ -4,7 +4,8 @@ import asyncio
 from collections.abc import Callable
 
 from ...providers import RelayError
-from ..state import ChatLine
+from ..sessions.models import ChatLine
+from ..turn import TurnStage
 
 
 class Reply:
@@ -17,7 +18,7 @@ class Reply:
         self.cancelled = False
 
     async def ask(self, call):
-        self.progress("等待总控回复")
+        self.progress(TurnStage.LEAD_REPLY)
         self.request = asyncio.create_task(call)
         answer = await self.request
         # 服务可能在本地停止之后才返回，不能让这份答案再修改流程。

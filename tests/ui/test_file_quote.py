@@ -15,7 +15,7 @@ def test_file_menu_quotes_relative_path(app, tmp_path):
     tree._expand(item)
     menu = tree._file_menu(item.child(0))
     labels = [action.text() for action in menu.actions()]
-    assert labels == ["引用到输入框", "复制路径"]
+    assert labels == ["Quote into the input", "Copy path"]
     seen = []
     tree.quote_file.connect(seen.append)
     menu.actions()[0].trigger()

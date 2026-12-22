@@ -4,7 +4,7 @@
 未安装/未配置的服务也会列出，并说明缺什么，而不是从列表里消失。
 """
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -16,18 +16,35 @@ from PySide6.QtWidgets import (
 )
 
 from ...model_catalog import REFRESHABLE, catalogue
-from ...providers import Backend, Target, unavailable
+from ...providers import Backend, Target
 from .. import theme
+from ..labels import unavailable
 from ..widgets.common import ProgressRow
 
-REASONING = [("默认", ""), ("低", "low"), ("中", "medium"), ("高", "high")]
+REASONING = [
+    (QT_TRANSLATE_NOOP("labels", "Default"), ""),
+    (QT_TRANSLATE_NOOP("labels", "Low"), "low"),
+    (QT_TRANSLATE_NOOP("labels", "Medium"), "medium"),
+    (QT_TRANSLATE_NOOP("labels", "High"), "high"),
+]
 
 KIND_HINTS = {
-    "codex": "可手动输入模型 ID，留空用默认；支持思考深度。",
-    "claude": "留空跟随 CLI 默认，可选思考深度。",
-    "gemini": "可手动输入模型 ID，留空用默认；此服务不传思考深度。",
-    "agy": "留空跟随 CLI 默认，可选思考深度。",
-    "opencode": "在 OpenCode 中连接服务后刷新，可输入 provider/model。",
+    "codex": QT_TRANSLATE_NOOP(
+        "labels", "Type a model ID or leave empty for the default; supports reasoning effort."
+    ),
+    "claude": QT_TRANSLATE_NOOP(
+        "labels", "Leave empty to follow the CLI default; optional reasoning effort."
+    ),
+    "gemini": QT_TRANSLATE_NOOP(
+        "labels",
+        "Type a model ID or leave empty for the default; reasoning effort is not sent.",
+    ),
+    "agy": QT_TRANSLATE_NOOP(
+        "labels", "Leave empty to follow the CLI default; optional reasoning effort."
+    ),
+    "opencode": QT_TRANSLATE_NOOP(
+        "labels", "Connect a service in OpenCode and refresh, or type provider/model."
+    ),
 }
 
 
@@ -40,23 +57,27 @@ class ModelPicker(QDialog):
         super().__init__(parent)
         self.backends = backends
         self.managing = False
-        self.setWindowTitle("模型")
+        self.setWindowTitle(self.tr("Model"))
         self.setMinimumWidth(480)
         self.service = QComboBox()
-        self.service.setToolTip("选择由哪个服务执行")
+        self.service.setToolTip(self.tr("Choose which service runs the work"))
         for key, backend in backends.items():
             reason = unavailable(backend)
-            label = backend.label + (" · 未配置" if reason else "")
+            label = backend.label + (self.tr(" · Not configured") if reason else "")
             self.service.addItem(label, key)
         self.service.currentIndexChanged.connect(self._fill_models)
         self.model = QComboBox()
         self.model.setEditable(True)
         self.model.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.model.setToolTip("留空使用服务默认模型，也可以直接输入模型 ID")
-        self.model.lineEdit().setPlaceholderText("留空 = 默认模型，或输入模型 ID")
-        self.refresh = QPushButton("拉取")
+        self.model.setToolTip(
+            self.tr("Leave empty for the service default, or type a model ID")
+        )
+        self.model.lineEdit().setPlaceholderText(
+            self.tr("Empty = default model, or type a model ID")
+        )
+        self.refresh = QPushButton(self.tr("Fetch"))
         self.refresh.setObjectName("Ghost")
-        self.refresh.setToolTip("从服务读取可用模型")
+        self.refresh.setToolTip(self.tr("Read the available models from the service"))
         theme.set_icon(self.refresh, "refresh-cw", theme.TEXT2, 15)
         self.refresh.clicked.connect(self._refresh)
         model_row = QHBoxLayout()
@@ -65,8 +86,8 @@ class ModelPicker(QDialog):
         model_row.addWidget(self.refresh)
         self.reasoning = QComboBox()
         for label, value in REASONING:
-            self.reasoning.addItem(label, value)
-        self.reasoning.setToolTip("更高会思考更久，也更慢")
+            self.reasoning.addItem(QCoreApplication.translate("labels", label), value)
+        self.reasoning.setToolTip(self.tr("Higher thinks longer and responds slower"))
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.TINY}px;")
@@ -75,20 +96,20 @@ class ModelPicker(QDialog):
 
         form = QFormLayout()
         form.setSpacing(10)
-        form.addRow("服务", self.service)
-        form.addRow("模型", model_row)
-        form.addRow("思考", self.reasoning)
+        form.addRow(self.tr("Service"), self.service)
+        form.addRow(self.tr("Model"), model_row)
+        form.addRow(self.tr("Reasoning"), self.reasoning)
         form.addRow("", self.status)
         form.addRow("", self.progress)
 
-        manage = QPushButton("管理服务")
+        manage = QPushButton(self.tr("Manage services"))
         manage.setObjectName("Ghost")
-        manage.setToolTip("配置本机 CLI 和默认模型")
+        manage.setToolTip(self.tr("Configure local CLIs and default models"))
         theme.set_icon(manage, "settings", theme.TEXT2, 15)
         manage.clicked.connect(self._manage)
-        cancel = QPushButton("取消")
+        cancel = QPushButton(self.tr("Cancel"))
         cancel.clicked.connect(self.reject)
-        self.apply_button = apply = QPushButton("应用")
+        self.apply_button = apply = QPushButton(self.tr("Apply"))
         apply.setObjectName("Primary")
         theme.set_icon(apply, "check", "#ffffff", 15)
         apply.clicked.connect(self.accept)
@@ -127,7 +148,7 @@ class ModelPicker(QDialog):
         model = self.model.currentText().strip()
         return Target(
             provider=provider,
-            model="" if model == "默认" else model,
+            model="" if model == self.tr("Default") else model,
             reasoning=self.reasoning.currentData() or "",
         )
 
@@ -137,7 +158,9 @@ class ModelPicker(QDialog):
                 if not self.apply_button.isEnabled() or not self.target():
                     return
             except ValueError:
-                self.status.setText("模型 ID 格式有误，请检查空格和特殊字符。")
+                self.status.setText(
+                    self.tr("The model ID looks wrong; check spaces and special characters.")
+                )
                 self.status.show()
                 return
         super().accept()
@@ -150,7 +173,7 @@ class ModelPicker(QDialog):
         self.reasoning.setCurrentIndex(0)
         self.model.blockSignals(True)
         self.model.clear()
-        self.model.addItem("默认", "")
+        self.model.addItem(self.tr("Default"), "")
         for name in catalogue(backend)[0]:
             self.model.addItem(name, name)
         self.model.setCurrentIndex(0)
@@ -172,13 +195,17 @@ class ModelPicker(QDialog):
             self.reasoning.setCurrentIndex(0)
         if reason:
             self.status.setText(
-                f"这个服务暂不可用：{reason}。先点「管理服务」配置，或换一个服务。"
+                self.tr(
+                    "This service is currently unavailable: {}. Configure it under "
+                    "“Manage services” or pick another one."
+                ).format(reason)
             )
             self.status.show()
             self.refresh.hide()
             return
         self.refresh.setVisible(backend.kind in REFRESHABLE)
-        self.status.setText(catalogue(backend)[1] or KIND_HINTS.get(backend.kind, ""))
+        hint = QCoreApplication.translate("labels", KIND_HINTS.get(backend.kind, ""))
+        self.status.setText(catalogue(backend)[1] or hint)
         self.status.setVisible(bool(self.status.text()))
 
     def _refresh(self):
@@ -187,19 +214,21 @@ class ModelPicker(QDialog):
         if not backend:
             return
         self.status.setText("")
-        self.progress.start("读取模型…", [(5, "仍在等待服务响应…")])
+        self.progress.start(
+            self.tr("Reading models…"), [(5, self.tr("Still waiting for the service…"))]
+        )
         self.models_requested.emit(backend)
 
     def show_models(self, names: list[str]):
         self.progress.stop()
         current = self.model.currentText().strip()
         self.model.clear()
-        self.model.addItem("默认", "")
+        self.model.addItem(self.tr("Default"), "")
         for name in names:
             self.model.addItem(name, name)
         if current:
             self.model.setCurrentText(current)
-        self.status.setText(f"读取到 {len(names)} 个模型")
+        self.status.setText(self.tr("Loaded {} models").format(len(names)))
         self.status.show()
 
     def show_models_error(self, message: str):

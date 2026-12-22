@@ -5,7 +5,7 @@ import json
 import time
 from collections.abc import Callable
 
-from ..core.state import Role, Run, Step
+from ..core.sessions.models import Role, Run, Step
 from ..providers import Providers, RelayError
 from . import demo, experiment
 
@@ -29,6 +29,29 @@ def get_spec(text: str) -> dict:
             f"此题超出整数搜索范围。{str(spec['unsupported'])[:240]} 请改用数模写作模板。"
         )
     return spec
+
+
+def prepare_legacy_action(run: Run, providers: Providers, action: str, feedback: str) -> None:
+    """旧版任务专用的确认、退回和重试规则。"""
+    if action == "approve" and run.status == "waiting":
+        run.approved = time.time()
+    elif action == "revise" and run.status == "waiting":
+        if run.job.template == "demo" or run.feedback or not feedback.strip():
+            raise RelayError("真实任务支持一次带意见的退回")
+        run.feedback = feedback.strip()
+        for name in ("plan", "spec"):
+            if name in run.steps:
+                run.steps["first_" + name] = run.steps.pop(name)
+    elif action == "retry" and run.status in {"failed", "cancelled"}:
+        for target in run.job.roles.values():
+            providers.resolve(target)
+        # 同一份错误公式重算必定失败。保留旧定义，退回生成步骤并重新确认。
+        if "experiment" in run.steps and run.steps["experiment"].state == "failed":
+            run.steps["invalid_spec"] = run.steps.pop("spec")
+            run.steps["invalid_experiment"] = run.steps.pop("experiment")
+            run.approved = None
+    else:
+        raise RelayError("操作与当前任务状态不符，请刷新后重试")
 
 
 class Workflow:

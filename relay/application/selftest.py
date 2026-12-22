@@ -8,9 +8,10 @@ from PySide6.QtWidgets import QApplication
 
 from .. import config, version
 from ..core.review import review_flow
-from ..core.state import Job, Run, Step, Store
+from ..core.sessions.models import Job, Run, Step
 from ..core.workspace import Workspace
 from ..providers import Target, load_backends
+from ..storage.runs import Store
 from ..ui.files.documents import extract
 from ..ui.theme import apply_theme
 from ..ui.window import MainWindow
@@ -19,6 +20,11 @@ from .bridge import Bridge
 
 def check_desktop():
     app = QApplication.instance() or QApplication([])
+    from ..i18n import activate
+
+    if activate(app, "zh") != "zh":
+        raise RuntimeError("中文语言包加载失败")
+    activate(app, "en")
     app.setApplicationVersion(version())
     apply_theme(app)
     original = config.ROOT
@@ -45,7 +51,7 @@ def check_desktop():
                     job=Job(template="draft", flow=plan, question="离线自检"), status="draft"
                 )
                 store.save(run)
-                window._load_run(run.id)
+                window.history.load_run(run.id)
                 app.processEvents()
                 if window.thread.plan_card is None or window.grab().isNull():
                     raise RuntimeError("会话页加载失败")

@@ -30,17 +30,21 @@ def readable_size(count):
 class DeliveryDialog(QDialog):
     def __init__(self, run, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("导出交付包")
+        self.setWindowTitle(self.tr("Export deliverables"))
         self.resize(900, 590)
         self.entries = deliverables(run)
         box = QVBoxLayout(self)
         box.setContentsMargins(22, 20, 22, 18)
         box.setSpacing(12)
-        head = QLabel("选择交付内容")
+        head = QLabel(self.tr("Choose what to include"))
         head.setObjectName("Title")
         box.addWidget(head)
         note = QLabel(
-            "只导出勾选的内容。项目文件取自本次写入时的快照，可能与当前磁盘版本不同。分享前请检查正文和文件中的私人信息。"
+            self.tr(
+                "Only the checked items are exported. Project files come from the snapshot "
+                "written during this run and may differ from the current disk version. "
+                "Review the text and files for private information before sharing."
+            )
         )
         note.setObjectName("Muted")
         note.setWordWrap(True)
@@ -56,7 +60,7 @@ class DeliveryDialog(QDialog):
         self.items.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.items.setMinimumWidth(240)
         for item in self.entries:
-            label = ("最终输出  ·  " if item.recommended else "") + item.name
+            label = (self.tr("Final output") + "  ·  " if item.recommended else "") + item.name
             entry = QListWidgetItem(label)
             entry.setToolTip(f"{item.path}  ·  {readable_size(len(item.data))}")
             entry.setCheckState(
@@ -66,9 +70,9 @@ class DeliveryDialog(QDialog):
         col.addWidget(self.items)
         select = QHBoxLayout()
         for title, rule in (
-            ("只选最终输出", lambda x: x.recommended),
-            ("全选", lambda _: True),
-            ("清空", lambda _: False),
+            (self.tr("Final output only"), lambda x: x.recommended),
+            (self.tr("Select all"), lambda _: True),
+            (self.tr("Clear"), lambda _: False),
         ):
             button = ActionButton(title)
             button.setObjectName("Tool")
@@ -85,7 +89,9 @@ class DeliveryDialog(QDialog):
         col.addWidget(self.path)
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("没有可导出的已完成输出或已记录文件")
+        self.preview.setPlaceholderText(
+            self.tr("No completed outputs or recorded files to export")
+        )
         col.addWidget(self.preview, 1)
         split.addWidget(right)
         split.setSizes([305, 525])
@@ -93,10 +99,10 @@ class DeliveryDialog(QDialog):
         foot = QHBoxLayout()
         self.count = Elided()
         foot.addWidget(self.count, 1)
-        cancel = ActionButton("取消")
+        cancel = ActionButton(self.tr("Cancel"))
         cancel.clicked.connect(self.reject)
         foot.addWidget(cancel)
-        self.save = ActionButton("保存 ZIP…")
+        self.save = ActionButton(self.tr("Save ZIP…"))
         self.save.setObjectName("Primary")
         theme.set_icon(self.save, "download", "#ffffff", 15)
         self.save.clicked.connect(self.accept)
@@ -113,9 +119,11 @@ class DeliveryDialog(QDialog):
         item = self.entries[index]
         self.path.set_full(item.path + "  ·  " + readable_size(len(item.data)))
         text = item.preview
-        self.preview.setPlainText(
-            text if text is not None else "此文件无法预览为文本，导出时将保留原始格式。"
-        )
+        if text is None:
+            text = self.tr(
+                "This file cannot be previewed as text; the export keeps its original format."
+            )
+        self.preview.setPlainText(text)
 
     def chosen(self):
         return tuple(
@@ -136,5 +144,7 @@ class DeliveryDialog(QDialog):
     def refresh(self):
         chosen = self.chosen()
         size = readable_size(sum(len(item.data) for item in chosen))
-        self.count.set_full(f"已选 {len(chosen)} / {len(self.entries)} 项    ·    {size}")
+        self.count.set_full(
+            self.tr("{} / {} selected    ·    {}").format(len(chosen), len(self.entries), size)
+        )
         self.save.setEnabled(bool(chosen))

@@ -22,7 +22,7 @@ def draft(window, project):
 
 
 def test_one_click_plan_uses_selected_project_and_unsent_goal(window, tmp_path):
-    window.open_project(tmp_path)
+    window.workspace.open_project(tmp_path)
     goal = "找出三个候选方案，比较成本"
     window.composer.set_text(goal)
     window.composer.plan.click()
@@ -32,7 +32,7 @@ def test_one_click_plan_uses_selected_project_and_unsent_goal(window, tmp_path):
     bridge.finished.emit(bridge.count, "session", run)
     assert bridge.calls[-1] == ("plan", run.id, goal)
     assert window.composer.busy()
-    window.cancel_current()
+    window.runs.cancel_current()
     assert window.composer.input.toPlainText() == goal
     assert not window.composer.busy()
 
@@ -41,10 +41,10 @@ def test_template_start_includes_unsent_input_and_returns_to_chat(window, tmp_pa
     run = draft(window, tmp_path)
     run.job.flow = presets("codex", "codex")[0]
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.composer.set_text("保存一份报告")
     window.show_board(True)
-    window.begin_run()
+    window.session.begin_run()
     assert window.bridge.calls[-1] == ("begin", run.id, "保存一份报告")
     assert window.session_view.chat_mode.isChecked()
     assert not window.composer.isHidden()
@@ -53,16 +53,16 @@ def test_template_start_includes_unsent_input_and_returns_to_chat(window, tmp_pa
 def test_inflight_failure_restores_text_only_in_own_session(window, tmp_path):
     first = draft(window, tmp_path)
     second = draft(window, tmp_path)
-    window._activate(first)
+    window.activate_session(first)
     window.composer.set_text("第一份草稿")
     window.composer.submit()
-    request = window.current
-    window._activate(second)
+    request = window.active.current
+    window.activate_session(second)
     assert window.composer.input.isEnabled()
     window.composer.set_text("第二份草稿")
     window.bridge.failed.emit(request, "超时")
     assert window.composer.input.toPlainText() == "第二份草稿"
-    window._load_run(first.id)
+    window.history.load_run(first.id)
     assert window.composer.input.toPlainText() == "第一份草稿"
     assert window.composer.input.isEnabled()
 
@@ -72,25 +72,25 @@ def test_blank_goal_cannot_follow_another_project(window, tmp_path):
     second = tmp_path / "项目二"
     first.mkdir()
     second.mkdir()
-    window.open_project(first)
+    window.workspace.open_project(first)
     window.composer.set_text("项目一的内容")
-    window.new_session()
+    window.session.new_session()
     assert window.composer.input.toPlainText() == "项目一的内容"
-    window._activate(draft(window, second))
-    window.new_session()
-    assert window.project == second
+    window.activate_session(draft(window, second))
+    window.session.new_session()
+    assert window.active.project == second
     assert not window.composer.input.toPlainText()
-    window._activate(draft(window, first))
-    window.new_session()
+    window.activate_session(draft(window, first))
+    window.session.new_session()
     assert window.composer.input.toPlainText() == "项目一的内容"
 
 
 def test_feedback_and_selected_node_survive_refresh_and_resize(window, tmp_path, app):
     run = build_run(tmp_path)
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.thread.result.button.click()
-    assert window.selected == "design"
+    assert window.active.selected == "design"
     window.select_node("quality")
     window.panel.feedback.setPlainText("保留 API")
     run.steps["quality"].activity = "新的进度"
@@ -115,7 +115,7 @@ def test_completed_output_opens_directly_and_long_messages_wrap(window, tmp_path
     text = "<b>按原文显示</b> " + "这是一个较长的描述。" * 12
     run.chat = [ChatLine(role="user", text=text)]
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.resize(960, 620)
     for _ in range(4):
         app.processEvents()
@@ -152,9 +152,9 @@ def test_editors_are_scoped_to_project_and_honor_cancel(window, tmp_path, monkey
         root = tmp_path / name
         root.mkdir()
         (root / "notes.txt").write_text(name)
-        window.open_project(root)
-        window.open_file("notes.txt")
-    a, b = window.editors.values()
+        window.workspace.open_project(root)
+        window.workspace.open_file("notes.txt")
+    a, b = window.workspace.editors.values()
     assert a.edit.toPlainText() == "alpha"
     assert b.edit.toPlainText() == "beta"
     a.edit.insertPlainText("draft")

@@ -42,29 +42,33 @@ class FileEditor(QDialog):
         self.info = QLabel()
         self.info.setObjectName("Dim")
         self.info.setStyleSheet(f"font-size: {theme.TINY}px;")
-        self.save_button = QPushButton("保存")
+        self.save_button = QPushButton(self.tr("Save"))
         theme.set_icon(self.save_button, "save", "#ffffff", 15)
         self.save_button.setObjectName("Primary")
         self.save_button.setToolTip("Ctrl+S")
         self.save_button.clicked.connect(self.save)
-        self.attach = QPushButton("加入对话")
+        self.attach = QPushButton(self.tr("Add to conversation"))
         self.attach.setObjectName("Primary")
-        self.attach.setToolTip("加入当前草稿，发送时读取文件的最新内容")
+        self.attach.setToolTip(
+            self.tr("Adds to the current draft; the latest content is read when you send")
+        )
         self.attach.clicked.connect(self.attach_requested.emit)
         self.attach.hide()
-        reload_button = QPushButton("重新载入")
+        reload_button = QPushButton(self.tr("Reload"))
         theme.set_icon(reload_button, "refresh-cw", theme.TEXT2, 15)
         reload_button.clicked.connect(self.load)
-        self.open_external = QPushButton("用系统应用打开")
+        self.open_external = QPushButton(self.tr("Open with system app"))
         theme.set_icon(self.open_external, "external-link", theme.TEXT2, 15)
         self.open_external.setObjectName("Ghost")
-        self.open_external.setToolTip("Office、PDF、图片等格式交给系统里的应用")
+        self.open_external.setToolTip(
+            self.tr("Office, PDF, images and similar formats open in a system app")
+        )
         self.open_external.clicked.connect(self.open_with_system)
-        self.reveal = QPushButton("在文件夹中显示")
+        self.reveal = QPushButton(self.tr("Show in folder"))
         theme.set_icon(self.reveal, "folder-open", theme.TEXT2, 15)
         self.reveal.setObjectName("Ghost")
         self.reveal.clicked.connect(self.reveal_file)
-        close = QPushButton("关闭")
+        close = QPushButton(self.tr("Close"))
         theme.set_icon(close, "x", theme.MUTED, 15)
         close.clicked.connect(self.close)
         top = QHBoxLayout()
@@ -100,8 +104,8 @@ class FileEditor(QDialog):
         button = QMessageBox.StandardButton
         choice = QMessageBox.question(
             self,
-            "文件尚未保存",
-            f"保存对 {self.name} 的修改吗？",
+            self.tr("Unsaved changes"),
+            self.tr("Save changes to {}?").format(self.name),
             button.Save | button.Discard | button.Cancel,
             button.Cancel,
         )
@@ -135,13 +139,17 @@ class FileEditor(QDialog):
             data = None if self.create else workspace.read(self.name)
             self.loaded = data
         except (RelayError, OSError) as exc:
-            self._fallback(str(exc), 0, "无法读取")
+            self._fallback(str(exc), 0, self.tr("Cannot read"))
             return
         if data is None and not self.create:
-            self._fallback("文件不存在，可能已被移动或删除。", 0, "文件不存在")
+            self._fallback(
+                self.tr("The file is gone; it may have been moved or deleted."),
+                0,
+                self.tr("File not found"),
+            )
             return
         size = len(data or b"")
-        suffix = Path(self.name).suffix.lower().lstrip(".") or "无扩展名"
+        suffix = Path(self.name).suffix.lower().lstrip(".") or self.tr("no extension")
         self.reveal.show()
         if kind := document_kind(self.name):
             try:
@@ -151,8 +159,12 @@ class FileEditor(QDialog):
                 return
             self._readonly(
                 text,
-                f"{kind} · {len(text):,} 字符 · {size:,} 字节 · 只读预览",
-                f"{kind} 只读预览，仅供参考。Agent 会自行读取原文件。",
+                self.tr("{} · {:,} characters · {:,} bytes · read-only preview").format(
+                    kind, len(text), size
+                ),
+                self.tr(
+                    "{} read-only preview, for reference only. The agent reads the original file on its own."
+                ).format(kind),
             )
             self.edit.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.edit.setFont(theme.font(theme.BASE))
@@ -167,7 +179,7 @@ class FileEditor(QDialog):
         self.edit.setPlainText(text)
         self.editable = True
         self.save_button.setEnabled(True)
-        self.info.setText(f"{len(text):,} 字符 · {size:,} 字节")
+        self.info.setText(self.tr("{:,} characters · {:,} bytes").format(len(text), size))
         self.status.setText("")
 
     def _readonly(self, text: str, info: str, note: str):
@@ -182,12 +194,14 @@ class FileEditor(QDialog):
         self.edit.setReadOnly(True)
         self.edit.setPlainText(
             f"{self.name}\n\n"
-            "Relay 不能在这里预览这个文件。\n"
-            f"类型：{kind} · 大小：{size:,} 字节\n\n"
-            f"{reason}\n\n"
-            "仍可将路径交给 Agent 查阅，或用系统应用打开。"
+            + self.tr("Relay cannot preview this file here.")
+            + "\n\n"
+            + self.tr("Type: {} · Size: {:,} bytes").format(kind, size)
+            + "\n\n"
+            + f"{reason}\n\n"
+            + self.tr("You can still hand the path to the agent, or open it with a system app.")
         )
-        self.info.setText(f"{kind} · {size:,} 字节 · 不可预览")
+        self.info.setText(self.tr("{} · {:,} bytes · not previewable").format(kind, size))
         self.status.setText(reason)
         self.open_external.show()
         self.reveal.show()
@@ -199,13 +213,15 @@ class FileEditor(QDialog):
             self.status.setText(str(exc))
             return
         if not path.exists():
-            self.status.setText("文件不存在，无法打开。")
+            self.status.setText(self.tr("The file is gone and cannot be opened."))
             return
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
             QMessageBox.information(
                 self,
-                "没有可用的应用",
-                f"系统里没有找到能打开 {path.suffix or '这个格式'} 的应用。",
+                self.tr("No app available"),
+                self.tr("No app on this system can open {}.").format(
+                    path.suffix or self.tr("this format")
+                ),
             )
 
     def reveal_file(self):
@@ -218,7 +234,7 @@ class FileEditor(QDialog):
 
     def save(self):
         if not self.editable:
-            self.status.setText("当前文件不可在此编辑。")
+            self.status.setText(self.tr("This file cannot be edited here."))
             return
         text = self.edit.toPlainText()
         try:
@@ -227,8 +243,8 @@ class FileEditor(QDialog):
             if current != self.loaded:
                 choice = QMessageBox.question(
                     self,
-                    "文件已被其他程序修改",
-                    f"{self.name} 在打开后发生了变化，是否覆盖？",
+                    self.tr("File changed on disk"),
+                    self.tr("{} changed after it was opened. Overwrite?").format(self.name),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 )
                 if choice != QMessageBox.StandardButton.Yes:
@@ -239,10 +255,10 @@ class FileEditor(QDialog):
             self.create = False
             self.edit.document().setModified(False)
             self.saved.emit()
-            self.status.setText("已保存 " + self.name)
+            self.status.setText(self.tr("Saved ") + self.name)
         except (RelayError, OSError) as exc:
             self.status.setText(str(exc))
-            QMessageBox.warning(self, "保存失败", str(exc))
+            QMessageBox.warning(self, self.tr("Save failed"), str(exc))
 
     def keyPressEvent(self, event):
         if (

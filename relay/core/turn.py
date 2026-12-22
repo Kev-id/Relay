@@ -1,28 +1,43 @@
 """一次发送的不可变快照。队列里只保存相对路径，出队时重新验证文件。"""
 
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..errors import Fault
 from ..providers import RelayError, Target
 from .blueprint import Blueprint
-from .state import Run
+from .sessions.models import Run
 from .team.models import Approval, Brief, Hash, Roster
 from .workspace import Workspace
+
+
+class TurnStage(StrEnum):
+    CONTEXT = auto()
+    PLANNING = auto()
+    VALIDATING = auto()
+    WAITING = auto()
+    POLISHING = auto()
+    HANDOFF = auto()
+    LEAD_REPLY = auto()
+    BRIEF = auto()
+    THINKING = auto()
+    RECEIVING = auto()
 
 
 def checked_files(project: str, files) -> list[str]:
     unique = list(dict.fromkeys(files))
     if len(unique) > 32:
-        raise RelayError("最多选择 32 个附件")
+        raise RelayError(Fault.TOO_MANY_FILES)
     if unique and not project:
-        raise RelayError("请先绑定工作区")
+        raise RelayError(Fault.BIND_WORKSPACE)
     if unique:
         root = Workspace(Path(project))
         for name in unique:
             if not root.path(name).is_file():
-                raise RelayError(f"附件不存在 · {name}")
+                raise RelayError(Fault.MISSING_FILE, name)
     return unique
 
 

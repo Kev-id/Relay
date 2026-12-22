@@ -31,7 +31,7 @@ def test_completed_result_stays_in_chat_and_does_not_duplicate_last_message(wind
     run = comparison()
     run.steps["idea_3"].state = "skipped"
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     answer = window.thread.result.answers
     assert answer.key == "conclusion"
     assert "根据需求变化建模" in answer.reply.toPlainText()
@@ -49,7 +49,7 @@ def test_chat_search_switches_multiple_final_outputs_and_details(window, app):
     run.steps = {key: run.steps[key] for key in ("idea_1", "idea_2")}
     run.steps["idea_2"].text = "**独有信息**"
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     answer = window.thread.result.answers
     assert answer.key == "idea_1" and not answer.picker.isHidden()
     window.find_messages()
@@ -57,7 +57,7 @@ def test_chat_search_switches_multiple_final_outputs_and_details(window, app):
     app.processEvents()
     assert answer.key == "idea_2" and answer.reply.textCursor().selectedText() == "独有信息"
     window.thread.result.button.click()
-    assert window.selected == "idea_2"
+    assert window.active.selected == "idea_2"
 
 
 def test_blind_uses_only_completed_peers_and_reveals_in_place(app):
@@ -69,7 +69,7 @@ def test_blind_uses_only_completed_peers_and_reveals_in_place(app):
     left, right = dialog.panes
     assert left.picker.count() == 2
     assert {pane.entry().key for pane in dialog.panes} == {"idea_1", "idea_2"}
-    assert left.picker.currentText() == "候选 1"
+    assert left.picker.currentText() == "Candidate 1"
     assert not dialog.export_button.isEnabled()
     assert all(p.entry().step.source not in p.meta.text() for p in dialog.panes)
     assert all(not p.entry().previous for p in dialog.panes)
@@ -116,7 +116,7 @@ def test_search_moves_both_ways_and_quote_respects_selection(app):
     dialog.find(True)
     assert left.output.textCursor().position() == first
     dialog.search.setText("")
-    assert "份记录" in dialog.status.text()
+    assert "records" in dialog.status.text()
     left.quote.click()
     assert "> 需求" in dialog.reference and "变化" not in dialog.reference
     assert "独立方案" in dialog.reference
@@ -125,7 +125,7 @@ def test_search_moves_both_ways_and_quote_respects_selection(app):
 def test_large_quote_requires_smaller_selection(app):
     dialog = ResultsDialog(comparison(), draft_size=7999)
     dialog.panes[0].quote.click()
-    assert "上限" in dialog.status.text()
+    assert "limit" in dialog.status.text()
     assert not dialog.reference
     dialog.close()
 
@@ -133,7 +133,7 @@ def test_large_quote_requires_smaller_selection(app):
 def test_quote_returns_to_chat_keeps_draft_and_is_undoable(window, monkeypatch):
     run = comparison()
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.show_board(True)
     window.composer.set_text("先保留这段文字")
     before = list(window.bridge.turns)
@@ -144,12 +144,12 @@ def test_quote_returns_to_chat_keeps_draft_and_is_undoable(window, monkeypatch):
         return dialog.result()
 
     monkeypatch.setattr(ResultsDialog, "exec", choose)
-    window.compare_results()
+    window.runs.compare_results()
     editor = window.composer.input
     assert window.thread.isVisible()
-    assert editor.toPlainText().startswith("先保留这段文字\n\n引用「独立方案 A」")
+    assert editor.toPlainText().startswith('先保留这段文字\n\nQuoted "独立方案 A"')
     assert "> 根据需求变化建模" in editor.toPlainText()
-    assert window._draft().text == editor.toPlainText()
+    assert window.active.draft().text == editor.toPlainText()
     assert window.bridge.turns == before
     QTest.keyClick(editor, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     assert editor.toPlainText() == "先保留这段文字"

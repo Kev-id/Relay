@@ -23,21 +23,21 @@ class FilePicker(QDialog):
 
     def __init__(self, root: Path, chosen: list[str], parent=None):
         super().__init__(parent)
-        self.setWindowTitle("选择文件")
+        self.setWindowTitle(self.tr("Choose files"))
         self.resize(640, 520)
         self.chosen = dict.fromkeys(chosen)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("输入路径片段筛选")
+        self.search.setPlaceholderText(self.tr("Type part of a path to filter"))
         self.search.textChanged.connect(self.reload)
         self.list = QListWidget()
         self.list.itemChanged.connect(self._toggle)
         self.list.setUniformItemSizes(True)
         self.status = QLabel()
         self.status.setObjectName("Dim")
-        cancel = QPushButton("取消")
+        cancel = QPushButton(self.tr("Cancel"))
         theme.set_icon(cancel, "x", theme.MUTED, 15)
         cancel.clicked.connect(self.reject)
-        self.confirm = confirm = QPushButton("确定")
+        self.confirm = confirm = QPushButton(self.tr("OK"))
         confirm.setObjectName("Primary")
         theme.set_icon(confirm, "check", "#ffffff", 15)
         confirm.clicked.connect(self.accept)
@@ -51,7 +51,12 @@ class FilePicker(QDialog):
         box.setContentsMargins(14, 14, 14, 12)
         box.setSpacing(10)
         box.addLayout(head)
-        tip = QLabel("选中的文件会优先交给 Agent 查阅。它还可以自行查看项目内的其他文件。")
+        tip = QLabel(
+            self.tr(
+                "Selected files are given to the agent first. It can still look at other "
+                "files in the project on its own."
+            )
+        )
         tip.setObjectName("Muted")
         tip.setWordWrap(True)
         box.addWidget(tip)
@@ -60,7 +65,7 @@ class FilePicker(QDialog):
         self.files: list[str] = []
         self.confirm.setEnabled(False)
         self.search.setEnabled(False)
-        self.status.setText("正在读取文件列表…")
+        self.status.setText(self.tr("Reading the file list…"))
         scan(root, self._scanned)
 
     @Slot(object, list, str)
@@ -84,7 +89,9 @@ class FilePicker(QDialog):
     def _count(self):
         count = len(self.chosen)
         self.confirm.setEnabled(count <= 32)
-        self.status.setText(f"已选 {count} / 32　·　匹配 {self.list.count()} 个文件")
+        self.status.setText(
+            self.tr("Selected {} / 32　·　{} files match").format(count, self.list.count())
+        )
 
     def reload(self):
         word = self.search.text().strip().casefold()

@@ -55,7 +55,7 @@ class FileTree(QWidget):
         super().__init__(parent)
         self.root: Path | None = None
         self.search = QLineEdit()
-        self.search.setPlaceholderText("筛选文件…")
+        self.search.setPlaceholderText(self.tr("Filter files…"))
         self.search.setClearButtonEnabled(True)
         self.search.addAction(
             theme.icon("search", theme.DIM, 15), QLineEdit.ActionPosition.LeadingPosition
@@ -72,10 +72,15 @@ class FileTree(QWidget):
         self.tree.setExpandsOnDoubleClick(False)
         self.tree.itemExpanded.connect(self._expand)
         self.tree.itemDoubleClicked.connect(self._open)
-        self.tree.setToolTip("双击打开文件，右键引用到输入框，拖到输入框添加为附件")
+        self.tree.setToolTip(
+            self.tr(
+                "Double-click to open, right-click to quote into the input, "
+                "drag onto the input to attach"
+            )
+        )
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._menu)
-        self.count = QLabel("未打开项目")
+        self.count = QLabel()
         self.count.setObjectName("Dim")
         self.count.setStyleSheet(f"font-size: {theme.TINY}px;")
         box = QVBoxLayout(self)
@@ -84,6 +89,23 @@ class FileTree(QWidget):
         box.addWidget(self.search)
         box.addWidget(self.tree, 1)
         box.addWidget(self.count)
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.search.setPlaceholderText(self.tr("Filter files…"))
+        self.tree.setToolTip(
+            self.tr(
+                "Double-click to open, right-click to quote into the input, "
+                "drag onto the input to attach"
+            )
+        )
+        if not self.root:
+            self.count.setText(self.tr("No project open"))
+        else:
+            self._fill()
 
     def set_root(self, root: Path | None):
         self.root = root
@@ -95,7 +117,7 @@ class FileTree(QWidget):
         self.search.blockSignals(False)
         self.tree.clear()
         if not root:
-            self.count.setText("未打开项目")
+            self.count.setText(self.tr("No project open"))
             return
         self._fill()
 
@@ -106,11 +128,11 @@ class FileTree(QWidget):
         try:
             entries = self._entries(self.root)
         except OSError as exc:
-            self.count.setText(f"读取失败：{exc}")
+            self.count.setText(self.tr("Failed to read: {}").format(exc))
             return
         for path, is_dir in entries:
             self._add(self.tree, path, is_dir)
-        self.count.setText(f"{len(entries)} 项 · 双击编辑")
+        self.count.setText(self.tr("{} items · double-click to edit").format(len(entries)))
 
     def _add(self, parent, path: Path, is_dir: bool):
         item = QTreeWidgetItem([path.name])
@@ -182,12 +204,12 @@ class FileTree(QWidget):
         relative = self._path_of(item).relative_to(self.root).as_posix()
         menu.addAction(
             theme.icon("message-square", theme.TEXT2, 15),
-            "引用到输入框",
+            self.tr("Quote into the input"),
             lambda: self.quote_file.emit(relative),
         )
         menu.addAction(
             theme.icon("copy", theme.TEXT2, 15),
-            "复制路径",
+            self.tr("Copy path"),
             lambda: QApplication.clipboard().setText(relative),
         )
         return menu
@@ -212,7 +234,7 @@ class FileTree(QWidget):
             return
         self.tree.clear()
         if self.files is None:
-            self.count.setText("正在查找文件…")
+            self.count.setText(self.tr("Searching files…"))
             if self.pending_root != self.root:
                 self.pending_root = self.root
                 scan(self.root, self._scanned)
@@ -224,5 +246,6 @@ class FileTree(QWidget):
             item.setData(0, DIR_ROLE, False)
             self.tree.addTopLevelItem(item)
         self.count.setText(
-            f"{len(results)} 个匹配文件" + (" · 显示前 300 个" if len(results) > 300 else "")
+            self.tr("{} matching files").format(len(results))
+            + (self.tr(" · showing the first 300") if len(results) > 300 else "")
         )

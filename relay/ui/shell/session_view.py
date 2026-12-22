@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QCoreApplication, Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -13,9 +13,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core.state import SUPERVISION_LABELS
 from .. import theme
 from ..board import Board
+from ..labels import SUPERVISION_LABELS
 from ..session import ComposerBar, ThreadView
 from ..session.reading import ConversationFind
 from ..session.scenarios import ScenarioCarousel
@@ -96,13 +96,37 @@ class SessionView(QWidget):
         self.scene_host = ComposerHost(self.scenarios)
         box.addWidget(self.scene_host)
         self.hint = QLabel(
-            "Enter 发送     ·     Shift + Enter 换行     ·     拖入项目文件作为附件"
+            self.tr(
+                "Enter to send     ·     Shift + Enter for a new line     ·     "
+                "Drop project files to attach"
+            )
         )
         self.hint.setObjectName("Dim")
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         box.addWidget(self.hint)
         box.addStretch(6)
         self.bottom_space = box.count() - 1
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.chat_mode.setText(self.tr("Chat"))
+        self.chat_mode.setToolTip(self.tr("Chat"))
+        self.stop_button.setText(self.tr("Stop"))
+        self.stop_button.setToolTip(self.tr("Stop this run"))
+        self.retry_button.setText(self.tr("Retry"))
+        self.retry_button.setToolTip(self.tr("Retry failed nodes"))
+        self.undo_button.setToolTip(self.tr("Revert files written by this run"))
+        self.more_button.setToolTip(self.tr("More"))
+        self.hint.setText(
+            self.tr(
+                "Enter to send     ·     Shift + Enter for a new line     ·     "
+                "Drop project files to attach"
+            )
+        )
+        self._board_label()
 
     def _open_step(self, key: str):
         if self.run and self.run.status == "completed":
@@ -136,12 +160,12 @@ class SessionView(QWidget):
         mode_row = QHBoxLayout(self.mode_bar)
         mode_row.setContentsMargins(3, 3, 3, 3)
         mode_row.setSpacing(2)
-        self.chat_mode = ActionButton("对话")
+        self.chat_mode = ActionButton(self.tr("Chat"))
         self.chat_mode.setObjectName("Segment")
         self.chat_mode.setCheckable(True)
         self.chat_mode.setChecked(True)
         theme.set_icon(self.chat_mode, "message-circle", theme.MUTED, 14)
-        self.board_mode = ActionButton("工作流")
+        self.board_mode = ActionButton(self.tr("Workflows"))
         self.board_mode.setObjectName("Segment")
         self.board_mode.setCheckable(True)
         theme.set_icon(self.board_mode, "layout-dashboard", theme.MUTED, 14)
@@ -154,23 +178,23 @@ class SessionView(QWidget):
         mode_row.addWidget(self.board_mode)
         head_box.addWidget(self.mode_bar)
 
-        self.stop_button = ActionButton("停止")
+        self.stop_button = ActionButton(self.tr("Stop"))
         self.stop_button.setObjectName("Danger")
-        self.stop_button.setToolTip("停止这次运行")
+        self.stop_button.setToolTip(self.tr("Stop this run"))
         theme.set_icon(self.stop_button, "square", theme.RED, 14)
         self.stop_button.clicked.connect(lambda _=False: self.stop_requested.emit())
-        self.retry_button = ActionButton("重试")
-        self.retry_button.setToolTip("重试失败的节点")
+        self.retry_button = ActionButton(self.tr("Retry"))
+        self.retry_button.setToolTip(self.tr("Retry failed nodes"))
         theme.set_icon(self.retry_button, "rotate-ccw", theme.TEXT2, 14)
         self.retry_button.clicked.connect(lambda _=False: self.retry_requested.emit())
-        self.undo_button = ActionButton("撤销")
-        self.undo_button.setToolTip("还原本次运行写入的文件")
+        self.undo_button = ActionButton(self.tr("Undo"))
+        self.undo_button.setToolTip(self.tr("Revert files written by this run"))
         theme.set_icon(self.undo_button, "undo-2", theme.TEXT2, 14)
         self.undo_button.clicked.connect(lambda _=False: self.undo_requested.emit())
         self.more_button = ActionButton()
         self.more_button.setObjectName("Ghost")
         self.more_button.setFixedSize(32, 32)
-        self.more_button.setToolTip("更多")
+        self.more_button.setToolTip(self.tr("More"))
         theme.set_icon(self.more_button, "ellipsis", theme.TEXT2, 17)
         more = QMenu(self.more_button)
         more.aboutToShow.connect(self.more_menu_requested.emit)
@@ -212,26 +236,36 @@ class SessionView(QWidget):
             self.show_board(False)
             return
         state = run.status
-        label = "计划" if run.draft and run.job.flow else theme.RUN_LABELS.get(state, state)
+        label = (
+            self.tr("Plan")
+            if run.draft and run.job.flow
+            else QCoreApplication.translate("labels", theme.RUN_LABELS.get(state, state))
+        )
         self.pill.setText(label)
         self.pill.set_tone(theme.STATE_COLORS.get(state, theme.DIM))
         first = run.job.question.strip().splitlines()
         self.title.set_full(
-            first[0] if first else (run.job.flow.name if run.job.flow else "新会话")
+            first[0] if first else (run.job.flow.name if run.job.flow else self.tr("New chat"))
         )
         flow = run.job.flow
         details = [human_time(run.created)]
         if run.job.project:
             details.append(Path(run.job.project).name)
         if flow:
-            details.append(f"{len(flow.nodes)} 个节点")
-            details.append(f"计划 v{run.plan_version}")
+            details.append(self.tr("{} nodes").format(len(flow.nodes)))
+            details.append(self.tr("Plan v{}").format(run.plan_version))
         tokens = run.tokens
         if tokens:
             details.append(f"{tokens:,} tokens")
         if run.job.controller:
             details.append(
-                f"总控 {run.wakes}/{run.job.wake_limit} · {SUPERVISION_LABELS[run.job.supervision]}"
+                self.tr("Lead agent {}/{} · {}").format(
+                    run.wakes,
+                    run.job.wake_limit,
+                    QCoreApplication.translate(
+                        "labels", SUPERVISION_LABELS[run.job.supervision]
+                    ),
+                )
             )
         if run.checkpoint:
             details.append("Git " + run.checkpoint[:7])
@@ -255,7 +289,7 @@ class SessionView(QWidget):
         self.retry_button.setVisible(state in {"failed", "cancelled"})
         applied = len(run.applied)
         self.undo_button.setVisible(applied > 0 and state not in {"running", "waiting"})
-        self.undo_button.setText(f"撤销 · {applied} 处")
+        self.undo_button.setText(self.tr("Undo · {} change(s)").format(applied))
         if run.error and state in {"failed", "cancelled"}:
             self.set_error(run.error)
         else:
@@ -264,14 +298,14 @@ class SessionView(QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         narrow = self.width() < 630
-        self.chat_mode.setText("" if narrow else "对话")
+        self.chat_mode.setText("" if narrow else self.tr("Chat"))
         self._board_label()
-        self.chat_mode.setToolTip("对话")
+        self.chat_mode.setToolTip(self.tr("Chat"))
         self.pill.setHidden(narrow)
         self.title.setHidden(self.width() < 440)
 
     def _board_label(self):
-        name = "CLI 状态板" if self.run and self.run.team else "工作流"
+        name = self.tr("Agent Activity") if self.run and self.run.team else self.tr("Workflows")
         self.board_mode.setText("" if self.width() < 630 else name)
         self.board_mode.setToolTip(name)
         self.board_mode.setAccessibleName(name)

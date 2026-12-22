@@ -29,13 +29,13 @@ class PromptLibrary(QDialog):
 
     def __init__(self, current: str = "", parent=None):
         super().__init__(parent)
-        self.setWindowTitle("提示词库")
+        self.setWindowTitle(self.tr("Prompt library"))
         self.resize(560, 460)
         self.current = current
         self.entries: list[dict] = []
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("搜索提示词")
+        self.search.setPlaceholderText(self.tr("Search prompts"))
         self.search.setObjectName("SessionSearch")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._reload)
@@ -46,7 +46,10 @@ class PromptLibrary(QDialog):
         self.list.itemActivated.connect(self._insert)
 
         self.empty = QLabel(
-            "还没有保存的提示词。\n在输入框写好常用提示词，点「保存当前输入」。"
+            self.tr(
+                "No saved prompts yet.\nWrite a prompt you reuse in the input box, "
+                'then click "Save current input".'
+            )
         )
         self.empty.setObjectName("Muted")
         self.empty.setWordWrap(True)
@@ -55,16 +58,16 @@ class PromptLibrary(QDialog):
         self.count = QLabel()
         self.count.setObjectName("Muted")
 
-        self.insert_button = ActionButton("插入")
+        self.insert_button = ActionButton(self.tr("Insert"))
         self.insert_button.setObjectName("Primary")
         theme.set_icon(self.insert_button, "check", "#ffffff", 15)
         self.insert_button.clicked.connect(lambda: self._insert(self.list.currentItem()))
-        self.save_button = ActionButton("保存当前输入")
+        self.save_button = ActionButton(self.tr("Save current input"))
         self.save_button.setObjectName("Tool")
         theme.set_icon(self.save_button, "save", theme.MUTED, 14)
         self.save_button.setEnabled(bool(current.strip()))
         self.save_button.clicked.connect(self._save_current)
-        self.delete_button = ActionButton("删除选中")
+        self.delete_button = ActionButton(self.tr("Delete selected"))
         self.delete_button.setObjectName("Tool")
         theme.set_icon(self.delete_button, "trash", theme.MUTED, 14)
         self.delete_button.clicked.connect(self._delete)
@@ -110,7 +113,7 @@ class PromptLibrary(QDialog):
             item.setData(Qt.ItemDataRole.UserRole, entry.get("id"))
             item.setToolTip(entry.get("text", ""))
             self.list.addItem(item)
-        self.count.setText(f"{len(visible)} 条")
+        self.count.setText(self.tr("{} items").format(len(visible)))
         empty = not visible
         self.list.setVisible(not empty)
         self.empty.setVisible(empty)
@@ -132,8 +135,8 @@ class PromptLibrary(QDialog):
     def _save_current(self):
         label, ok = QInputDialog.getText(
             self,
-            "保存提示词",
-            "标题（可用「标题 · 分类」），内容来自输入框",
+            self.tr("Save prompt"),
+            self.tr('Title (use "title · category"); the content comes from the input box'),
             text=self.current.strip()[:60],
         )
         if not ok:

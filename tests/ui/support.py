@@ -42,6 +42,18 @@ class Stub(QObject):
         self.calls.append(("message", run_id, text))
         return self._next()
 
+    def team(self, run_id, text):
+        self.calls.append(("team", run_id, text))
+        return self._next()
+
+    def team_patch(self, run_id, number, commit):
+        self.calls.append(("team_patch", run_id, number, commit))
+        return self._next()
+
+    def team_action(self, run_id, revision, action, numbers, target=None):
+        self.calls.append(("team_action", run_id, revision, action, tuple(numbers), target))
+        return self._next()
+
     def plan(self, run_id, feedback=""):
         self.calls.append(("plan", run_id, feedback))
         return self._next()
@@ -62,7 +74,7 @@ class Stub(QObject):
         self.calls.append(("consult", run_id, text))
         return self._next()
 
-    def edit_plan(self, run_id, flow):
+    def edit_plan(self, run_id, flow, *, version=None):
         self.calls.append(("edit_plan", run_id, flow))
         return self._next()
 
@@ -81,16 +93,28 @@ class Stub(QObject):
         self.calls.append(("export", run_id))
         return self._next()
 
+    def export_delivery(self, items):
+        self.calls.append(("export_delivery", items))
+        return self._next()
+
     def probe(self, provider):
         self.calls.append(("probe", provider))
+        return self._next()
+
+    def models(self, backend):
+        self.calls.append(("models", backend))
         return self._next()
 
     def reload(self, backends):
         self.calls.append(("reload", tuple(backends)))
         return self._next()
 
-    def undo(self, run_id, paths=None):
+    def undo(self, run_id, paths=None, *, serial=None, project=None):
         self.calls.append(("undo", run_id, paths))
+        return self._next()
+
+    def restore(self, run_id, *, serial=None, project=None, checkpoint=None):
+        self.calls.append(("restore", run_id))
         return self._next()
 
     def close(self):

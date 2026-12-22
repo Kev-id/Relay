@@ -1,6 +1,6 @@
 """CLI 状态板。按当前运行的 CLI 和委派任务展示进度，无流程图依赖。"""
 
-from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QUrl
+from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,12 +18,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from shiboken6 import isValid
 
 from ...core.team.git import Branches
-from ...core.turn import Turn
 from .. import theme
 from ..files.diff import patch_html
+from ..labels import work_label
 from ..widgets.motion import ActionButton
 
 
@@ -41,6 +40,10 @@ def identity(target):
 
 class CliRow(QStyledItemDelegate):
     """每条委派只绘制当前执行者、任务和最新活动，不为日志逐行创建控件。"""
+
+    def __init__(self, parent, label):
+        super().__init__(parent)
+        self.label = label
 
     def sizeHint(self, option, index):
         return QSize(210, option.fontMetrics.height() * 3 + 36)
@@ -68,14 +71,15 @@ class CliRow(QStyledItemDelegate):
         row = rect.adjusted(13, 10, -12, 0)
         row.setHeight(height)
         painter.setPen(QColor(color))
+        status = work_label(item)
         painter.drawText(
-            row, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, item.status_label
+            row, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, status
         )
-        width = row.width() - option.fontMetrics.horizontalAdvance(item.status_label) - 30
+        width = row.width() - option.fontMetrics.horizontalAdvance(status) - 30
         style.setBold(True)
         painter.setFont(style)
         painter.setPen(QColor(theme.TEXT))
-        name = self.parent().window().target_label(item.agent)
+        name = self.label(item.agent)
         painter.drawText(
             row.adjusted(16, 0, 0, 0),
             Qt.AlignmentFlag.AlignVCenter,
@@ -87,7 +91,7 @@ class CliRow(QStyledItemDelegate):
             item.activity
             or item.error
             or (
-                "等待确认指派"
+                self.tr("Waiting for assignment confirmation")
                 if item.phase == "proposed"
                 else item.report or item.spec.acceptance
             )
@@ -108,26 +112,39 @@ class CliRow(QStyledItemDelegate):
 
 
 class TeamBoard(QWidget):
-    def __init__(self, window):
+    dispatch_requested = Signal()
+    proposal_requested = Signal(str, int)
+    verification_requested = Signal(str, str, str)
+    reassignment_requested = Signal(str, int, object, bool)
+    patch_requested = Signal(str, object)
+    patch_cancelled = Signal()
+    action_requested = Signal(str, int, str, int)
+    refresh_requested = Signal()
+
+    def __init__(self, target_label):
         super().__init__()
-        self.host = window
+        self.head = ""
+        self.last = None
         self.key = ""
         self.items = []
         self.repo = None
         self.revision = -1
+        self._patch_loading: tuple[str, int, str] | None = None
         box = QVBoxLayout(self)
         box.setContentsMargins(20, 20, 20, 16)
         box.setSpacing(12)
         bar = QHBoxLayout()
-        self.heading = QLabel("团队")
+        self.heading = QLabel()
         self.heading.setObjectName("Title")
         bar.addWidget(self.heading)
         bar.addStretch()
-        self.dispatch = self._button(bar, "任务指派", window.delegate)
+        self.dispatch = self._button(bar, self.tr("Assign task"), self.dispatch_requested.emit)
         self.copy = self._button(
-            bar, "复制集成分支", lambda: QApplication.clipboard().setText(self.repo.branch())
+            bar,
+            self.tr("Copy integration branch"),
+            lambda: QApplication.clipboard().setText(self.repo.branch()),
         )
-        self.open = self._button(bar, "打开集成目录", lambda: self._open(0))
+        self.open = self._button(bar, self.tr("Open integration folder"), lambda: self._open(0))
         box.addLayout(bar)
         self.info = note("")
         box.addWidget(self.info)
@@ -135,9 +152,9 @@ class TeamBoard(QWidget):
         self.list = QListWidget()
         self.list.setMinimumWidth(224)
         self.list.setObjectName("CLITasks")
-        self.list.setItemDelegate(CliRow(self.list))
+        self.list.setItemDelegate(CliRow(self.list, target_label))
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.list.currentRowChanged.connect(self._show)
+        self.list.currentRowChanged.connect(self._row_changed)
         body.addWidget(self.list, 3)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
@@ -147,28 +164,54 @@ class TeamBoard(QWidget):
         self.status = note("")
         box.addWidget(self.status)
         buttons = QHBoxLayout()
-        self.folder = self._button(buttons, "成员目录", self._folder)
-        self.shelve = self._button(buttons, "搁置", lambda: self._act("shelve"))
-        self.diff = self._button(buttons, "查看差异", self._diff)
-        self.assign = self._button(buttons, "改派…", self._assign)
+        self.folder = self._button(buttons, self.tr("Member folders"), self._folder)
+        self.shelve = self._button(buttons, self.tr("Shelve"), lambda: self._act("shelve"))
+        self.diff = self._button(buttons, self.tr("View diff"), self._diff)
+        self.assign = self._button(buttons, self.tr("Reassign…"), self._assign)
         buttons.addStretch()
-        self.verify = self._button(buttons, "请总控验收", self._verify)
-        self.pause = self._button(buttons, "暂停此项", lambda: self._act("pause"))
-        self.review = self._button(buttons, "仅重审", lambda: self._act("review"))
-        self.start = self._button(buttons, "授权开发", lambda: self._act("start"))
-        self.confirm = self._button(buttons, "查看指派卡", self._proposed)
+        self.verify = self._button(
+            buttons, self.tr("Ask the lead agent to verify"), self._verify
+        )
+        self.pause = self._button(
+            buttons, self.tr("Pause this item"), lambda: self._act("pause")
+        )
+        self.review = self._button(
+            buttons, self.tr("Re-review only"), lambda: self._act("review")
+        )
+        self.start = self._button(
+            buttons, self.tr("Approve development"), lambda: self._act("start")
+        )
+        self.confirm = self._button(
+            buttons, self.tr("Show the assignment card"), self._proposed
+        )
         self.confirm.setObjectName("Primary")
         box.addLayout(buttons)
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.dispatch.setText(self.tr("Assign task"))
+        self.copy.setText(self.tr("Copy integration branch"))
+        self.open.setText(self.tr("Open integration folder"))
+        self.folder.setText(self.tr("Member folders"))
+        self.shelve.setText(self.tr("Shelve"))
+        self.diff.setText(self.tr("View diff"))
+        self.assign.setText(self.tr("Reassign…"))
+        self.verify.setText(self.tr("Ask the lead agent to verify"))
+        self.pause.setText(self.tr("Pause this item"))
+        self.review.setText(self.tr("Re-review only"))
+        self.start.setText(self.tr("Approve development"))
+        self.confirm.setText(self.tr("Show the assignment card"))
+        self.heading.setText(self.tr("Team"))
+        self.last = None
+        if self.isVisible():
+            self.refresh_requested.emit()
 
     def _proposed(self):
         item = self.items[self.list.currentRow()]
-        self.host.show_board(False)
-        if self.host._draft().refine:
-            self.host.dismiss_brief()
-        card = self.host.thread.dispatch_card
-        if card and item.number in card.numbers:
-            card.choices.setCurrentIndex(card.numbers.index(item.number))
-            self.host.thread.jump_latest()
+        self.proposal_requested.emit(self.key, item.number)
 
     def _button(self, row, label, fn):
         button = ActionButton(label)
@@ -178,105 +221,126 @@ class TeamBoard(QWidget):
         return button
 
     def _verify(self):
-        head = self.host.run.team.head
-        self.host.show_board(False)
-        text = (
-            f"请只读验收集成分支 {head[:10]}，检查从基线到当前提交的实际差异和跨模块调用。"
-            "请用现有工具尝试运行相关测试，分开说明实测、成员自述、阻塞问题与剩余风险，不新增分工。"
-        )
+        head = self.head
+        if not head:
+            return
+        text = self.tr(
+            "Verify the integration branch {} read-only: check the actual diff from the "
+            "baseline to the current commit and the cross-module calls. Try running the "
+            "relevant tests with the available tools, and report measured results, member "
+            "self-reports, blockers and remaining risks separately. Do not add new "
+            "assignments."
+        ).format(head[:10])
 
-        self.host.enqueue(
-            Turn(
-                kind="team",
-                text=text,
-                selection=self.host.selection(),
-                verify_head=head,
-            )
-        )
+        self.verification_requested.emit(self.key, head, text)
 
     def _assign(self):
+        owner = self.key
         revision = self.revision
         item = self.items[self.list.currentRow()]
         menu = QMenu(self)
-        author = menu.addAction("更换执行成员")
-        reviewer = menu.addAction("更换 Reviewer")
+        author = menu.addAction(self.tr("Change the executing member"))
+        reviewer = menu.addAction(self.tr("Change the reviewer"))
         reviewer.setVisible(item.spec.mode == "write")
         action = menu.exec(self.assign.mapToGlobal(self.assign.rect().bottomLeft()))
         menu.deleteLater()
         if action not in (author, reviewer):
             return
-        backends = self.host.usable_backends()
-        if not backends:
-            self.status.setText("请先添加可用的本机 Agent")
-            return
-        old = item.author if action == author else item.reviewer
-        target = self.host._pick_target(backends, old, retry=True)
-        if target:
-            self.host.control_team(
-                revision,
-                "author" if action == author else "reviewer",
-                [item.number],
-                self,
-                target,
-            )
+        self.reassignment_requested.emit(owner, revision, item, action == author)
+
+    def current_item(self):
+        row = self.list.currentRow()
+        return self.items[row] if 0 <= row < len(self.items) else None
+
+    def selected_patch(self) -> tuple[str, int, str] | None:
+        item = self.current_item()
+        if not self.isVisible() or not self.key or not item or not item.commit:
+            return None
+        return (self.key, item.number, item.commit)
+
+    def set_patch_loading(self, target: tuple[str, int, str] | None) -> None:
+        self._patch_loading = target
+        self._sync_diff_button()
+
+    def _sync_diff_button(self) -> None:
+        item = self.current_item()
+        has_commit = bool(item and item.commit)
+        self.diff.setVisible(has_commit)
+        loading = has_commit and self._patch_loading == (self.key, item.number, item.commit)
+        self.diff.setEnabled(has_commit and not loading)
+
+    def _row_changed(self):
+        self._show()
+        if self._patch_loading and self.selected_patch() != self._patch_loading:
+            self.patch_cancelled.emit()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        if not event.spontaneous():
+            self.patch_cancelled.emit()
 
     def _diff(self):
-        item = self.items[self.list.currentRow()]
-        request = self.host.bridge.team_patch(self.key, item.number, item.commit)
-        self.diff.setEnabled(False)
+        item = self.current_item()
+        if not item or not item.commit:
+            return
+        self.patch_requested.emit(self.key, item)
 
-        def loaded(ok, text):
-            if not isValid(self):
-                return
-            self.diff.setEnabled(True)
-            if not self.isVisible():
-                return
-            if not ok:
-                self.status.setText(str(text))
-                return
-            dialog = QDialog(self)
-            dialog.setWindowTitle(
-                f"#{item.number}  {item.spec.title}  ·  {item.base[:8]} → {item.commit[:8]}"
-            )
-            dialog.resize(860, 580)
-            view = QTextBrowser()
-            view.setHtml(patch_html(text))
-            QVBoxLayout(dialog).addWidget(view)
-            dialog.exec()
-            dialog.deleteLater()
-
-        self.host.requests[request] = loaded
+    def show_patch(self, item, ok, text):
+        if not self.isVisible():
+            return
+        if not ok:
+            self.status.setText(str(text))
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(
+            f"#{item.number}  {item.spec.title}  ·  {item.base[:8]} → {item.commit[:8]}"
+        )
+        dialog.resize(860, 580)
+        view = QTextBrowser()
+        view.setHtml(patch_html(text))
+        QVBoxLayout(dialog).addWidget(view)
+        dialog.exec()
+        dialog.deleteLater()
 
     def _open(self, number):
         path = self.repo.folder(number)
         if not path.is_dir() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
-            self.status.setText("暂时没有可打开的工作树")
+            self.status.setText(self.tr("No work tree to open right now"))
 
     def _folder(self):
         if self.list.currentRow() >= 0:
             self._open(self.items[self.list.currentRow()].number)
 
-    def refresh(self):
-        run = self.host.run
-        if not run or not run.team:
-            return
+    def set_run(self, run, lead: str, stage: str):
         team = run.team
-        pending = self.host.pending.get(run.id)
-        stage = pending.stage if pending else ""
-        current = (run.id, team.revision, stage, tuple(i.activity for i in team.work))
+        current = (
+            run.id,
+            team.revision,
+            lead,
+            stage,
+            tuple((i.number, i.commit, i.phase, i.activity) for i in team.work),
+        )
         if current == getattr(self, "last", None):
             return
         self.last = current
         row = self.list.currentRow() if self.key == run.id else -1
+        if row >= len(team.work):
+            row = -1
         self.key = run.id
+        self.head = team.head
         self.revision = team.revision
         self.repo = Branches(run.job.project, self.key) if run.job.project else None
         self.items = team.work
         busy = sum(w.active for w in self.items)
         waiting = sum(w.phase == "proposed" for w in self.items)
-        self.heading.setText(f"{busy} 项执行中    {waiting} 项待确认")
-        lead = self.host.target_label(run.job.controller)
-        self.info.setText(f"总控   ·   {lead}     {stage or '等待你的指令'}")
+        self.heading.setText(
+            self.tr("{} running    {} awaiting confirmation").format(busy, waiting)
+        )
+        self.info.setText(
+            self.tr("Lead agent   ·   {}     {}").format(
+                lead, stage or self.tr("Waiting for your instruction")
+            )
+        )
         self.copy.setVisible(bool(team.head))
         self.open.setVisible(bool(team.head))
         self.verify.setVisible(bool(team.head and team.head != team.base and not team.busy))
@@ -288,7 +352,7 @@ class TeamBoard(QWidget):
                 entry.setData(Qt.ItemDataRole.UserRole, item)
                 entry.setData(
                     Qt.ItemDataRole.AccessibleTextRole,
-                    f"{item.agent.provider} {item.spec.title} {item.status_label}",
+                    f"{item.agent.provider} {item.spec.title} {work_label(item)}",
                 )
                 entry.setToolTip(item.activity or item.spec.goal)
             if row < 0:
@@ -300,8 +364,7 @@ class TeamBoard(QWidget):
         self._show()
 
     def _show(self):
-        i = self.list.currentRow()
-        item = self.items[i] if i >= 0 else None
+        item = self.current_item()
         can_start = bool(item and item.attempt and not item.active and not item.closed)
         self.start.setVisible(can_start)
         self.shelve.setVisible(
@@ -309,7 +372,7 @@ class TeamBoard(QWidget):
         )
         self.assign.setVisible(can_start)
         self.folder.setVisible(bool(item and item.attempt and item.spec.mode == "write"))
-        self.diff.setVisible(bool(item and item.commit))
+        self._sync_diff_button()
         self.pause.setVisible(bool(item and item.phase in {"working", "reviewing"}))
         self.review.setVisible(
             bool(can_start and item.commit and item.phase in {"paused", "blocked"})
@@ -317,32 +380,44 @@ class TeamBoard(QWidget):
         self.confirm.setVisible(bool(item and item.phase == "proposed"))
         if not item:
             self.details.setPlainText(
-                "还没有委派任务。\n\n在对话里点名一个 CLI，或点上方「任务指派」写下需求。"
+                self.tr(
+                    "No delegated tasks yet.\n\nName a CLI in the chat, or click "
+                    "Assign task above and describe the work."
+                )
             )
             self.status.clear()
             return
-        self.start.setText("授权返工" if item.phase == "changes" else "继续执行")
+        self.start.setText(
+            self.tr("Approve rework") if item.phase == "changes" else self.tr("Resume")
+        )
         write = item.spec.mode == "write"
         blocks = [
             f"#{item.number}  {item.spec.title}",
-            f"执行    {identity(item.author)}    ·    " + ("分支开发" if write else "只读分析"),
+            self.tr("Executor    {}    ·    {}").format(
+                identity(item.author),
+                self.tr("Branch development") if write else self.tr("Read-only"),
+            ),
             item.spec.goal,
-            "验收条件\n" + item.spec.acceptance,
+            self.tr("Acceptance criteria") + "\n" + item.spec.acceptance,
         ]
         if write:
-            blocks.append("提交范围\n" + "\n".join(item.spec.paths))
-            blocks.append("独立评审    " + identity(item.reviewer))
+            blocks.append(self.tr("Commit scope") + "\n" + "\n".join(item.spec.paths))
+            blocks.append(self.tr("Independent review    {}").format(identity(item.reviewer)))
             if item.base and self.repo:
-                blocks.append(f"{self.repo.branch(item.number)}   ·   基线 {item.base[:8]}")
+                blocks.append(
+                    self.tr("{}   ·   base {}").format(
+                        self.repo.branch(item.number), item.base[:8]
+                    )
+                )
         for label, value in (
-            ("提交", item.commit),
-            ("改动", item.stat),
-            ("成员自述" if write else "交付结果", item.report),
+            (self.tr("Commit"), item.commit),
+            (self.tr("Changes"), item.stat),
+            (self.tr("Member's report") if write else self.tr("Delivered result"), item.report),
         ):
             if value:
                 blocks.append(label + "\n" + value)
         if item.handoffs:
-            blocks.append("移交记录\n" + "\n".join(item.handoffs))
+            blocks.append(self.tr("Handoffs") + "\n" + "\n".join(item.handoffs))
         for review in item.reviews:
             blocks.append(
                 f"Reviewer · {review.commit[:8]} · {review.decision}\n{review.evidence}"
@@ -355,27 +430,41 @@ class TeamBoard(QWidget):
         self.status.setText(
             item.activity
             or (
-                "原分支保持不变，交付在独立集成分支上。"
+                self.tr(
+                    "The original branch is untouched; delivery lands on a separate "
+                    "integration branch."
+                )
                 if item.phase == "done"
-                else "可随时切回对话，其他任务会继续运行。"
+                else self.tr("Switch back to the chat anytime; other tasks keep running.")
             )
         )
 
     def _act(self, action):
-        item = self.items[self.list.currentRow()]
+        item = self.current_item()
+        if not item:
+            return
+        owner = self.key
         revision = self.revision
         if action == "start":
             info = (
                 f"#{item.number} {item.spec.title}\n{identity(item.author)}\n{item.spec.goal}"
             )
             if item.spec.mode == "write":
-                info += f"\n范围 · {', '.join(item.spec.paths)}\n允许修改独立工作树并运行测试，由 {identity(item.reviewer)} 评审后集成。"
+                info += self.tr(
+                    "\nScope · {paths}\nMay edit a separate work tree and run tests; "
+                    "{reviewer} reviews before it is integrated."
+                ).format(paths=", ".join(item.spec.paths), reviewer=identity(item.reviewer))
             else:
-                info += "\n只读分析，不修改文件。"
+                info += self.tr("\nRead-only analysis; no files are modified.")
             if (
-                QMessageBox.question(self, "确认继续执行", info)
+                QMessageBox.question(self, self.tr("Confirm to continue"), info)
                 != QMessageBox.StandardButton.Yes
             ):
                 return
-        if self.key == self.host.run_id:
-            self.host.control_team(revision, action, [item.number], self)
+            if (
+                self.key != owner
+                or self.revision != revision
+                or self.current_item() is not item
+            ):
+                return
+        self.action_requested.emit(owner, revision, action, item.number)

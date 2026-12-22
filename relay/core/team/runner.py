@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from ...providers import RelayError
-from ..state import ChatLine, Run
+from ..sessions.models import ChatLine, Run
 from ..turn import checked_files
 from . import protocol
 from .git import Branches
@@ -47,10 +47,10 @@ class Worker:
 
     async def ask(self, target, system, prompt, path: Path, *, write=False):
         self.check()
-        async with self.service.runtime.pool:
+        async with self.service.pool:
             self.check()
             self.cli = asyncio.create_task(
-                self.service.runtime.providers.ask(
+                self.service.providers.ask(
                     target,
                     system,
                     prompt,

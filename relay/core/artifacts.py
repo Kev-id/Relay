@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from ..legacy import experiment
 from ..legacy.workflow import get_spec
 from .results import report_markdown
-from .state import Run
+from .sessions.models import Run
 
 
 def bundle(run: Run) -> bytes:

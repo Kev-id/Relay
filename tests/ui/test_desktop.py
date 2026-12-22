@@ -32,15 +32,15 @@ def test_window_shows_run_and_approves(app, data_dir, tmp_path):
     window = MainWindow(
         store, bridge, {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = run.id
-    window.serial = -1
+    window.active.run_id = run.id
+    window.active.serial = -1
     window.poll()
     app.processEvents()
 
     assert set(window.board.cards) == {"design", "build", "quality", "tests", "fix"}
     assert "检查项目" in window.session_view.title.full
     assert window.sidebar.project_name.text() == root.name
-    assert "2 处" in window.session_view.undo_button.text()
+    assert "2 change(s)" in window.session_view.undo_button.text()
     assert window.thread.result is not None
     assert window.stack.currentIndex() == 1
 
@@ -71,12 +71,12 @@ def test_window_shows_run_and_approves(app, data_dir, tmp_path):
     running = build_run(root)
     running.status = "running"
     store.save(running)
-    window.run_id = running.id
-    window.serial = -1
+    window.active.run_id = running.id
+    window.active.serial = -1
     window.poll()
-    window.stop_run()
+    window.runs.stop_run()
     assert ("change", running.id, "cancel", "", "") in bridge.calls
-    window.run.status = "cancelled"
+    window.active.run.status = "cancelled"
     window.close()
     assert ("close",) in bridge.calls
 
@@ -97,8 +97,8 @@ def test_new_session_opens_recent_run_from_sidebar(app, data_dir, tmp_path):
     assert window.sessions.count() == 2
     window.sessions.setCurrentRow(1)
     app.processEvents()
-    assert window.run_id == run.id
-    window.run.status = "completed"
+    assert window.active.run_id == run.id
+    window.active.run.status = "completed"
     window.close()
 
 
@@ -114,8 +114,8 @@ def test_window_chat_sends_message(app, data_dir, tmp_path):
     window = MainWindow(
         store, bridge, {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = run.id
-    window.serial = -1
+    window.active.run_id = run.id
+    window.active.serial = -1
     window.poll()
     app.processEvents()
     labels = [label.text() for label in window.thread.body.findChildren(QLabel)]
@@ -138,15 +138,15 @@ def test_window_reverts_single_file(app, data_dir, tmp_path, monkeypatch):
     window = MainWindow(
         store, bridge, {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = run.id
-    window.serial = -1
+    window.active.run_id = run.id
+    window.active.serial = -1
     window.poll()
     monkeypatch.setattr(
         QMessageBox,
         "question",
         staticmethod(lambda *args, **kwargs: QMessageBox.StandardButton.Yes),
     )
-    window.revert_one("a.py")
+    window.workspace.revert_one("a.py")
     assert ("undo", run.id, ["a.py"]) in bridge.calls
     window.close()
 
@@ -164,7 +164,7 @@ def test_new_session_creates_draft_and_sends_goal(app, data_dir, tmp_path, monke
         "getExistingDirectory",
         staticmethod(lambda *args, **kwargs: str(root)),
     )
-    window.new_session("给库存页加导出 CSV")
+    window.session.new_session("给库存页加导出 CSV")
     assert any(call[0] == "session" and call[1] == str(root) for call in bridge.calls)
     draft = Run(
         job=Job(
@@ -180,7 +180,7 @@ def test_new_session_creates_draft_and_sends_goal(app, data_dir, tmp_path, monke
     app.processEvents()
     assert ("consult", draft.id, "给库存页加导出 CSV") in bridge.calls
     assert window.stack.currentIndex() == 1
-    assert window.run_id == draft.id
+    assert window.active.run_id == draft.id
     assert not window.composer.plan.isHidden()
     assert window.thread.plan_card is None
     window.close()
@@ -203,8 +203,8 @@ def test_draft_plan_card_and_start(app, data_dir, tmp_path):
     window = MainWindow(
         store, bridge, {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = draft.id
-    window.serial = -1
+    window.active.run_id = draft.id
+    window.active.serial = -1
     window.poll()
     app.processEvents()
     assert window.thread.plan_card is None
@@ -214,7 +214,7 @@ def test_draft_plan_card_and_start(app, data_dir, tmp_path):
     draft.job.flow = presets("codex", "claude", "codex")[0]
     draft.plan_version = 1
     store.save(draft)
-    window.serial = -1
+    window.active.serial = -1
     window.poll()
     app.processEvents()
     assert window.thread.plan_card is not None
@@ -243,16 +243,16 @@ def test_draft_consult_keeps_composer(app, data_dir, tmp_path):
     window = MainWindow(
         store, bridge, {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = draft.id
-    window.serial = -1
+    window.active.run_id = draft.id
+    window.active.serial = -1
     window.poll()
     window.composer.set_text("先看看项目结构，再给建议")
     window.composer.submit()
     assert ("consult", draft.id, "先看看项目结构，再给建议") in bridge.calls
     assert window.composer.input.isEnabled()
     assert window.composer.busy()
-    request = window.current
-    window.cancel_current()
+    request = window.active.current
+    window.runs.cancel_current()
     assert ("cancel", request) in bridge.calls
     assert window.composer.input.isEnabled()
     window.close()
@@ -275,15 +275,15 @@ def test_new_session_can_bind_workspace_later(app, data_dir, tmp_path, monkeypat
         status="draft",
     )
     store.save(draft)
-    window._session_ready(True, draft, "")
+    window.session._session_ready(True, draft, "")
     app.processEvents()
-    assert window.session_view.workspace_button.text() == "绑定工作区"
+    assert window.session_view.workspace_button.text() == "Bind workspace"
     monkeypatch.setattr(
         QFileDialog,
         "getExistingDirectory",
         staticmethod(lambda *args, **kwargs: str(root)),
     )
-    window.choose_workspace()
+    window.workspace.choose_workspace()
     assert ("bind", draft.id, str(root)) in bridge.calls
     window.close()
 
@@ -304,14 +304,14 @@ def test_draft_shows_controller_model_and_reasoning(app, data_dir, tmp_path):
     window = MainWindow(
         store, Stub(), {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = draft.id
-    window.serial = -1
+    window.active.run_id = draft.id
+    window.active.serial = -1
     window.poll()
     app.processEvents()
     label = window.composer.model.toolTip()
     assert "Codex" in window.composer.model.text()
     assert "gpt-5.3-codex" in label
-    assert "高" in label
+    assert "High" in label
     window.close()
 
 
@@ -325,8 +325,8 @@ def test_board_mode_hides_composer(app, data_dir, tmp_path):
     window = MainWindow(
         store, Stub(), {"codex": Backend(label="Codex", kind="codex")}, str(root)
     )
-    window.run_id = run.id
-    window.serial = -1
+    window.active.run_id = run.id
+    window.active.serial = -1
     window.poll()
     window.show_board(True)
     assert window.session_view.view_stack.currentIndex() == 1
@@ -334,7 +334,7 @@ def test_board_mode_hides_composer(app, data_dir, tmp_path):
     window.show_board(False)
     assert window.session_view.view_stack.currentIndex() == 0
     assert not window.session_view.composer_holder.isHidden()
-    window.run.status = "cancelled"
+    window.active.run.status = "cancelled"
     window.close()
 
 
@@ -358,7 +358,7 @@ def test_model_picker_does_not_fabricate_models(app, data_dir, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(data_dir))
     picker = ModelPicker({"codex": Backend(label="Codex", kind="codex")})
     items = [picker.model.itemText(i) for i in range(picker.model.count())]
-    assert items == ["默认"], items
+    assert items == ["Default"], items
     picker.close()
 
 
@@ -366,9 +366,9 @@ def test_model_picker_lists_unavailable_service(app, data_dir, monkeypatch):
     monkeypatch.setattr("relay.ui.settings.picker.unavailable", lambda _: "未安装 CLI")
     picker = ModelPicker({"agy": Backend(label="Antigravity", kind="agy")})
     assert picker.service.count() == 1
-    assert "未配置" in picker.service.itemText(0)
-    assert "不可用" in picker.status.text()
-    assert "默认" in [picker.model.itemText(i) for i in range(picker.model.count())]
+    assert "Not configured" in picker.service.itemText(0)
+    assert "unavailable" in picker.status.text()
+    assert "Default" in [picker.model.itemText(i) for i in range(picker.model.count())]
     picker.close()
 
 
@@ -376,7 +376,7 @@ def test_sidebar_session_row_elides_dynamically(window, tmp_path, app):
     run = build_run(tmp_path)
     run.job.question = "这是一个很长的会话标题用来验证显示" * 4
     window.store.save(run)
-    window.refresh_sessions()
+    window.history.refresh_sessions()
     app.processEvents()
     item = window.sessions.item(1)
     assert window.sessions.itemWidget(item) is None
@@ -398,7 +398,7 @@ def test_file_editor_explains_unpreviewable_files(app, tmp_path):
     (root / "报告.docx").write_bytes(b"PK\x03\x04\x00\x00docx")
     editor = FileEditor(root, "报告.docx")
     text = editor.edit.toPlainText()
-    assert "不能在这里预览" in text
+    assert "cannot preview this file here" in text
     assert "docx" in text
     assert not editor.editable
     assert not editor.open_external.isHidden()
@@ -524,7 +524,7 @@ def test_models_dialog_adds_opencode_and_preserves_default(app, data_dir):
     assert dialog.kind.currentData() == "opencode"
     dialog.show_models(["deepseek/a", "glm/b"])
     assert not dialog.model.currentText()
-    assert "2 个模型" in dialog.state.text()
+    assert "2 models" in dialog.state.text()
     assert not hasattr(dialog, "secret")
     dialog.close()
 
@@ -533,7 +533,7 @@ def test_settings_errors_are_readable():
     with pytest.raises(ValueError) as info:
         Backend(label="x", kind="codex", model="--invalid")
     text = describe_error(info.value)
-    assert "模型 ID" in text
+    assert "Model ID" in text
     assert "errors.pydantic.dev" not in text
 
 
@@ -600,7 +600,7 @@ else:
         return False
 
     window.show()
-    assert not window.run_id
+    assert not window.active.run_id
     assert window.composer.mode == "draft"
 
     window.composer.set_text("给库存页加导出")
@@ -608,18 +608,18 @@ else:
     # 等待 Qt 收到完成信号。后台写入数据库时，按钮可能仍处于禁用状态。
     assert wait(
         lambda: (
-            window.run
+            window.active.run
             and window.composer.plan.isEnabled()
-            and any(line.role == "controller" for line in window.run.chat)
+            and any(line.role == "controller" for line in window.active.run.chat)
         )
     )
-    assert window.run.job.project == str(root)
+    assert window.active.run.job.project == str(root)
 
     window.composer.plan.click()
     assert wait(lambda: window.thread.plan_card and window.thread.plan_card.start.isEnabled())
 
     window.thread.plan_card.start.click()
-    assert wait(lambda: window.run.status == "completed")
+    assert wait(lambda: window.active.run.status == "completed")
     app.processEvents()
     window.poll()
     assert window.thread.result is not None
@@ -661,13 +661,13 @@ def test_end_to_end_with_fake_cli(app, data_dir, tmp_path, monkeypatch):
         ],
     )
     job = Job(template="pipeline", question="测试一次真实调度", flow=flow)
-    window.start_job(job)
+    window.session.start_job(job)
     deadline = time.time() + 25
     result = None
     while time.time() < deadline:
         app.processEvents()
-        if window.run_id:
-            result = store.get(window.run_id)
+        if window.active.run_id:
+            result = store.get(window.active.run_id)
             if result and result.status in {"completed", "failed", "cancelled"}:
                 break
         time.sleep(0.05)
@@ -736,15 +736,15 @@ else:
         flow=flow,
         controller=Target(provider="fake"),
     )
-    window.start_job(job)
+    window.session.start_job(job)
 
     def wait_for(check, timeout=30):
         deadline = time.time() + timeout
         result = None
         while time.time() < deadline:
             app.processEvents()
-            if window.run_id:
-                result = store.get(window.run_id)
+            if window.active.run_id:
+                result = store.get(window.active.run_id)
                 if result and check(result):
                     return result
             time.sleep(0.05)
@@ -831,14 +831,14 @@ def test_end_to_end_edit_writes_and_undo(app, data_dir, tmp_path, monkeypatch):
         project=str(root),
         files=["a.py"],
     )
-    window.start_job(job)
+    window.session.start_job(job)
     deadline = time.time() + 25
     result = None
     approved = False
     while time.time() < deadline:
         app.processEvents()
-        if window.run_id:
-            result = store.get(window.run_id)
+        if window.active.run_id:
+            result = store.get(window.active.run_id)
             if result and result.status == "waiting" and not approved:
                 assert result.steps["edit"].reason == "原生执行确认"
                 assert (root / "a.py").read_bytes() == b"x = 1\n"
@@ -853,16 +853,16 @@ def test_end_to_end_edit_writes_and_undo(app, data_dir, tmp_path, monkeypatch):
     assert len(result.applied) == 1
     window.poll()
     app.processEvents()
-    assert "1 处" in window.session_view.undo_button.text()
+    assert "1 change(s)" in window.session_view.undo_button.text()
     assert window.thread.result is not None
 
-    request = bridge.undo(window.run_id)
-    window.requests[request] = window._undone
+    request = bridge.undo(window.active.run_id)
+    window.requests.watch(request, window.runs.undone)
     for _ in range(100):
         app.processEvents()
         if (root / "a.py").read_bytes() == b"x = 1\n":
             break
         time.sleep(0.05)
     assert (root / "a.py").read_bytes() == b"x = 1\n"
-    window.run.status = "completed"
+    window.active.run.status = "completed"
     window.close()

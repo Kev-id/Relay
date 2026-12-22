@@ -1,6 +1,6 @@
 """节点全屏详情：输出、汇报、日志、请求与改动。"""
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.blueprint import Node
-from ...core.state import Run, Step
+from ...core.sessions.models import Run, Step
 from .. import theme
 from ..files import ChangeList
 from ..widgets.common import Pill, divider, elapsed
@@ -33,12 +33,13 @@ class NodeDetailPage(QWidget):
         self.key = None
         back = QPushButton()
         back.setObjectName("Ghost")
-        back.setToolTip("返回会话")
+        back.setToolTip(self.tr("Back to conversation"))
         theme.set_icon(back, "arrow-left", theme.TEXT2, 16)
         back.clicked.connect(self.back_requested)
+        self.back_button = back
         self.title = QLabel("")
         self.title.setObjectName("Title")
-        self.state = Pill("未选择", theme.DIM)
+        self.state = Pill("", theme.DIM)
         self.meta = QLabel()
         self.meta.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.SMALL}px;")
         head = QHBoxLayout()
@@ -64,13 +65,21 @@ class NodeDetailPage(QWidget):
         self.request.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
 
         self.tabs = QTabWidget()
-        self.tabs.addTab(self.output, theme.icon("file-text", theme.MUTED, 15), "输出")
-        self.tabs.addTab(self.report, theme.icon("list-checks", theme.MUTED, 15), "汇报")
-        self.tabs.addTab(self.log, theme.icon("file-terminal", theme.MUTED, 15), "日志")
-        self.tabs.addTab(self.changes, theme.icon("git-branch", theme.MUTED, 15), "改动")
-        self.tabs.addTab(self.request, theme.icon("file-code", theme.MUTED, 15), "请求")
+        self.tabs.addTab(
+            self.output, theme.icon("file-text", theme.MUTED, 15), self.tr("Output")
+        )
+        self.tabs.addTab(
+            self.report, theme.icon("list-checks", theme.MUTED, 15), self.tr("Report")
+        )
+        self.tabs.addTab(self.log, theme.icon("file-terminal", theme.MUTED, 15), self.tr("Log"))
+        self.tabs.addTab(
+            self.changes, theme.icon("git-branch", theme.MUTED, 15), self.tr("Changes")
+        )
+        self.tabs.addTab(
+            self.request, theme.icon("file-code", theme.MUTED, 15), self.tr("Request")
+        )
         self.tabs.setDocumentMode(True)
-        self.copy = QPushButton("复制输出")
+        self.copy = QPushButton(self.tr("Copy output"))
         self.copy.setObjectName("Ghost")
         theme.set_icon(self.copy, "copy", theme.TEXT2, 15)
         self.copy.clicked.connect(self._copy)
@@ -82,14 +91,38 @@ class NodeDetailPage(QWidget):
         box.addLayout(head)
         box.addWidget(divider())
         box.addWidget(self.tabs, 1)
+        self.retranslate()
         self.clear()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.back_button.setToolTip(self.tr("Back to conversation"))
+        self.copy.setText(self.tr("Copy output"))
+        for index, label in enumerate(
+            (
+                self.tr("Output"),
+                self.tr("Report"),
+                self.tr("Log"),
+                self.tr("Changes"),
+                self.tr("Request"),
+            )
+        ):
+            self.tabs.setTabText(index, label)
+        self.changes.retranslate()
+        if self.run is None:
+            self.state.setText(self.tr("No selection"))
+            return
+        self.key = None
+        self.set_run(self.run, self.node_id)
 
     def clear(self):
         self.run = None
         self.node_id = ""
         self.key = None
         self.title.setText("")
-        self.state.setText("未选择")
+        self.state.setText(self.tr("No selection"))
         self.state.set_tone(theme.DIM)
         self.meta.setText("")
         self.output.show_text("")
@@ -119,7 +152,9 @@ class NodeDetailPage(QWidget):
         step = run.steps.get(node_id)
         state = step.state if step else "idle"
         self.title.setText(node.name)
-        self.state.setText(theme.STATE_LABELS.get(state, state))
+        self.state.setText(
+            QCoreApplication.translate("labels", theme.STATE_LABELS.get(state, state))
+        )
         self.state.set_tone(theme.STATE_COLORS.get(state, theme.DIM))
         self.meta.setText(self._meta(node, step))
         key = (
@@ -137,7 +172,7 @@ class NodeDetailPage(QWidget):
         self.key = key
         self.output.show_text(self._output(step))
         self.report.show_text(self._report(step))
-        self.log.setPlainText("\n".join(step.log[-600:]) if step else "尚未运行")
+        self.log.setPlainText("\n".join(step.log[-600:]) if step else self.tr("Not run yet"))
         QTimer.singleShot(
             0,
             lambda: self.log.verticalScrollBar().setValue(
@@ -151,9 +186,9 @@ class NodeDetailPage(QWidget):
         service = node.target.provider
         if node.target.model and node.target.model != service:
             service += " · " + node.target.model
-        parts = [service, theme.MODE_LABELS[node.mode]]
+        parts = [service, QCoreApplication.translate("labels", theme.MODE_LABELS[node.mode])]
         if step:
-            parts.append(f"第 {step.attempt} 次")
+            parts.append(self.tr("Attempt {}").format(step.attempt))
             parts.append(elapsed(step.started, step.finished))
             if step.tokens:
                 parts.append(f"{step.tokens:,} tokens")
@@ -163,16 +198,21 @@ class NodeDetailPage(QWidget):
         if step is None:
             return ""
         if step.state == "failed":
-            return f"**失败**\n\n{step.error}"
+            return f"**{self.tr('Failed')}**\n\n{step.error}"
         if step.state == "running" and not step.text:
-            return "**运行中**\n\n" + (step.activity or "处理中…")
+            return "**" + self.tr("Running") + "**\n\n" + (step.activity or self.tr("Working…"))
         if step.state == "skipped":
-            return step.reason or "已跳过"
+            return step.reason or QCoreApplication.translate(
+                "labels", theme.STATE_LABELS["skipped"]
+            )
         if step.state == "closed":
-            return "已关闭" + (f"\n\n{step.reason}" if step.reason else "")
+            closed = QCoreApplication.translate("labels", theme.STATE_LABELS["closed"])
+            return closed + (f"\n\n{step.reason}" if step.reason else "")
         body = step.text or ""
         if step.state == "waiting" and step.question:
-            return f"**等待回答**\n\n{step.question}\n\n---\n\n{body}"
+            return self.tr("**Waiting for your answer**\n\n{}\n\n---\n\n{}").format(
+                step.question, body
+            )
         return body
 
     def _report(self, step: Step | None) -> str:
@@ -183,11 +223,11 @@ class NodeDetailPage(QWidget):
             return ""
         parts = [report.summary or ""]
         for title, values in (
-            ("核查记录 · Agent 提供", [check.describe() for check in report.checks]),
-            ("关键决定", report.decisions),
-            ("文件", report.files),
-            ("风险", report.risks),
-            ("建议", report.suggestions),
+            (self.tr("Checks · provided by the agent"), [c.describe() for c in report.checks]),
+            (self.tr("Key decisions"), report.decisions),
+            (self.tr("Files"), report.files),
+            (self.tr("Risks"), report.risks),
+            (self.tr("Suggestions"), report.suggestions),
         ):
             if values:
                 parts.append(
@@ -199,11 +239,14 @@ class NodeDetailPage(QWidget):
         if step is None:
             return ""
         return (
-            "系统提示\n"
+            self.tr("System prompt")
+            + "\n"
             + "-" * 40
             + "\n"
             + step.prompt
-            + "\n\n实际输入\n"
+            + "\n\n"
+            + self.tr("Actual input")
+            + "\n"
             + "-" * 40
             + "\n"
             + step.context

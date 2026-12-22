@@ -17,31 +17,31 @@ def restore_theme():
 
 
 def test_load_prefs_defaults_when_missing(data_dir):
-    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145}
+    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145, "language": "system"}
 
 
 def test_load_prefs_ignores_invalid_file(data_dir):
     (data_dir / "prefs.json").write_text("{not json", encoding="utf-8")
-    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145}
+    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145, "language": "system"}
 
 
 def test_load_prefs_ignores_wrong_types(data_dir):
     (data_dir / "prefs.json").write_text(
         '{"font_scale": "big", "line_height": "tall"}', encoding="utf-8"
     )
-    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145}
+    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145, "language": "system"}
 
 
 def test_load_prefs_clamps_out_of_range(data_dir):
     (data_dir / "prefs.json").write_text(
-        '{"font_scale": 3.0, "line_height": 999}', encoding="utf-8"
+        '{"font_scale": 3.0, "line_height": 999, "language": "jp"}', encoding="utf-8"
     )
-    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145}
+    assert config.load_prefs() == {"font_scale": 1.0, "line_height": 145, "language": "system"}
 
 
 def test_save_and_load_prefs_roundtrip(data_dir):
-    config.save_prefs({"font_scale": 0.9, "line_height": 125})
-    assert config.load_prefs() == {"font_scale": 0.9, "line_height": 125}
+    config.save_prefs({"font_scale": 0.9, "line_height": 125, "language": "en"})
+    assert config.load_prefs() == {"font_scale": 0.9, "line_height": 125, "language": "en"}
 
 
 def test_set_scale_updates_font_constants(app):
@@ -106,10 +106,20 @@ def test_settings_dialog_exposes_appearance_prefs(app, data_dir, monkeypatch):
     backends = {"codex": Backend(label="Codex", kind="codex")}
     config.save_prefs({"font_scale": 0.9, "line_height": 125})
     dialog = SettingsDialog({}, backends)
-    assert dialog.prefs() == {"font_scale": 0.9, "line_height": 125}
+    assert dialog.prefs() == {
+        "font_scale": 0.9,
+        "line_height": 125,
+        "language": "system",
+    }
     dialog.font_scale.setCurrentIndex(dialog.font_scale.findData(1.1))
     dialog.line_height.setCurrentIndex(dialog.line_height.findData(165))
-    assert dialog.prefs() == {"font_scale": 1.1, "line_height": 165}
+    assert dialog.prefs() == {
+        "font_scale": 1.1,
+        "line_height": 165,
+        "language": "system",
+    }
+    dialog.language.setCurrentIndex(dialog.language.findData("en"))
+    assert dialog.prefs()["language"] == "en"
     dialog.close()
 
 

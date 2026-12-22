@@ -48,7 +48,7 @@ class Attachments(QWidget):
                 name = PurePosixPath(files[i]).name
                 label = chip.fontMetrics().elidedText(name, Qt.TextElideMode.ElideMiddle, 99)
                 chip.setText(label.replace("&", "&&"))
-                chip.setToolTip(f"移除附件 · {files[i]}")
+                chip.setToolTip(self.tr("Remove attachment · {}").format(files[i]))
                 chip.setAccessibleName(chip.toolTip())
         self.more.setVisible(len(files) > 2)
         self.more.setText(f"+{len(files) - 2}")

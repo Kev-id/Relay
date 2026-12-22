@@ -1,50 +1,50 @@
 <p align="center"><img src="relay/static/relay.svg" width="76" alt="Relay"></p>
 <h1 align="center">Relay</h1>
-<p align="center"><strong>在同一个桌面窗口里，给不同的 CLI 分工，检查它们的结果。</strong></p>
-<p align="center"><a href="README.en.md">English</a> · <a href="#从源码启动">源码启动</a> · <a href="docs/guide.md">使用指南</a> · <a href="CONTRIBUTING.md">参与开发</a></p>
+<p align="center"><strong>Delegate work to different CLI agents from one Windows desktop app.</strong></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#run-from-source">Run from source</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 
-Relay 是一款 Windows 桌面应用。选好项目和总控，像聊天一样交代工作。总控可以先问你几个问题，再把具体分工交给你确认。
+Choose a project and a lead agent, then describe the job in chat. The lead can ask questions and propose assignments. You review the prompt, model, scope and acceptance criteria before starting each worker.
 
-> 让 Codex 修复满 50 元包邮的边界问题，限定只改 cart.py。请 OpenCode 检查补丁和测试结果。
+> Ask Codex to fix the free shipping threshold at $50. Only edit cart.py. Have OpenCode review the patch and test results.
 
-![在自由协作里选择 CLI，完善提示词，确认后查看状态板](docs/screenshots/relay.gif)
+![Selecting an agent, reviewing the assignment and tracking a worker](docs/screenshots/relay.gif)
 
-*客户端界面演示，使用示例数据。当前为公开测试版，界面语言为中文。*
+*Demo data in the desktop UI. The source build supports English and Simplified Chinese under Settings → Language. The 0.11.0 beta download predates language switching.*
 
-## 第一次使用
+## Try it
 
-1. 在终端安装并登录至少一个支持的 CLI。先确认它能独立完成一次简单对话。
-2. 先按下方[源码启动](#从源码启动)步骤运行。若 [Releases](https://github.com/Kev-id/Relay/releases) 已提供 `Relay-0.11.0-win64.zip`，完整解压到可写目录，双击 `start-relay.cmd`。GitHub 自动生成的 Source code 压缩包只含源码。
-3. 打开左下角的 [本机 Agent](docs/screenshots/agents.png)，选择总控。绿色勾只表示找到了程序。**测试连接会消耗模型额度**。
-4. 打开一个项目，点 [任务指派](docs/screenshots/delegate.png)，或直接输入「让另一个 CLI 只读检查这个项目，告诉我测试从哪里开始」。在 [确认卡](docs/screenshots/project.png) 里核对提示词和执行权限，再启动成员。
+1. Install and sign in to a supported CLI in your terminal. Verify it can answer a simple prompt.
+2. [Run from source](#run-from-source) or, when available, download `Relay-0.11.0-win64.zip` from [Releases](https://github.com/Kev-id/Relay/releases). Extract the entire archive to a writable folder and run `start-relay.cmd`. GitHub's source archives do not include the executable.
+3. Open **Local agents** at the bottom left and choose a lead. A check mark indicates that the executable was found. A connection test makes a real request.
+4. Select a project folder. Ask the lead to delegate a read-only project review or click **Assign task**. Review the [assignment card](docs/screenshots/project.png) and click **Confirm assignment**.
 
-没有 Git 仓库时也能聊天、分析材料和委派只读任务。只有一个 CLI 时，可以让同一个 CLI 分别承担执行与评审。
+One installed CLI is enough to try multiple roles. Use the credentials and model access you already have in Codex CLI, Claude Code, Antigravity CLI, Gemini CLI or OpenCode. For OpenCode, connect a provider there first and choose its `provider/model` ID in Relay.
 
-## 选哪种模式？
+## Two ways to work
 
-| 你想做的事 | 推荐入口 | 你能控制什么 |
-| --- | --- | --- |
-| 先聊需求，过程中随时找另一个 AI 帮忙 | **自由协作** | 逐项确认 CLI、模型、思考强度、提示词和验收条件。在 [状态板](docs/screenshots/team.png) 看每项任务的进度。 |
-| 让多个 AI 独立解题、交叉审阅、汇总结论 | **方案工作流** | 检查[节点依赖](docs/screenshots/workflow.png)、修改角色与读写模式，再运行。常用方案可存为模板。 |
-
-**自由协作中的代码变更**使用独立 Git 工作树。成员提交后，Reviewer 针对该提交检查差异。通过后才合入独立集成分支。原分支由你决定何时合并。详见[分支与权限](docs/guide.md#分支与权限)。
-
-## 支持的 CLI
-
-| 本机程序 | 选择方式 |
+| Mode | When to use it |
 | --- | --- |
-| Codex CLI、Claude Code、Antigravity CLI、Gemini CLI | 使用各自的登录与默认模型，也可在确认卡里指定模型。 |
-| OpenCode | 先在 OpenCode 中连接服务，再选择 `provider/model`。可借此使用 DeepSeek 等模型。 |
+| **Free collaboration** | Discuss a task, approve individual assignments and follow the [CLI status board](docs/screenshots/team.png). Read-only analysis works without Git. |
+| **Planned workflow** | Set up independent answers, cross-review and synthesis. Edit [dependencies](docs/screenshots/workflow.png) and save repeatable workflows as templates. |
 
-实际模型、思考档位和工具权限取决于 CLI 版本和账号。详见[本次实测与已知限制](docs/validation.md)。
+For branch development in free collaboration, select the root of a Git repository with an existing commit and clean tracked files. Use Git with `merge-tree --write-tree` support. Workers edit separate worktrees. A reviewer checks the actual commit before it enters a separate integration branch. Inspect and merge that branch yourself. Worktrees share Git metadata and are not security sandboxes.
 
-## 本地数据与费用
+## Supported CLIs
 
-会话和配置保存在程序旁的 `.relay`。**本地运行仍可能产生网络请求**。所选 CLI 可能把提示词、代码、文件内容和上游输出发送到对应服务。总控、执行和审查都可能单独计费。只打开可信目录，授权前检查文件范围。不要把自己的 `dist` 目录整体打包分享。
+| Native executable | How Relay discovers it |
+| --- | --- |
+| Codex CLI, Claude Code, Antigravity CLI, Gemini CLI | Use each CLI's own sign-in and default model, or pick a different one on the assignment card. |
+| OpenCode | Add a provider in OpenCode first, then choose its `provider/model` ID in Relay. This gives access to models such as DeepSeek. |
 
-## 从源码启动
+Actual model, reasoning level and tool permissions depend on the CLI version and your account. See [validation notes](docs/validation.md) for what was tested.
 
-在 Windows 上安装 Python 3.12 和 [uv](https://docs.astral.sh/uv/)，然后运行以下命令。
+## Privacy and costs
+
+Session data lives in `.relay` next to the executable. Agents may send prompts, files and earlier responses to remote providers. Calls for planning, work and review can each incur charges. Use trusted projects and check permissions before approving. Avoid sharing your entire installation folder.
+
+## Run from source
+
+On Windows with Python 3.12 and [uv](https://docs.astral.sh/uv/), run the following commands.
 
 ```powershell
 git clone https://github.com/Kev-id/Relay.git
@@ -54,6 +54,6 @@ uv run --locked python -m relay self-test
 uv run --locked python -m relay
 ```
 
-[开发与测试](CONTRIBUTING.md) · [工程说明](HANDOFF.md) · [报告问题](https://github.com/Kev-id/Relay/issues/new/choose)
+[Testing and building](CONTRIBUTING.md) · [Engineering notes](HANDOFF.md) · [Validation notes](docs/validation.md) · [Issue tracker](https://github.com/Kev-id/Relay/issues/new/choose)
 
-Relay 采用 [Apache-2.0](LICENSE)。感谢 [AgentFlow](https://github.com/harun-yardimci/agentflow) 对产品设计的启发。图标与第三方组件见 [NOTICE](NOTICE) 和 [第三方说明](THIRD_PARTY.md)。
+Relay is distributed under [Apache-2.0](LICENSE). [AgentFlow](https://github.com/harun-yardimci/agentflow) inspired parts of the interaction design. See [NOTICE](NOTICE) and [third-party credits](THIRD_PARTY.md).

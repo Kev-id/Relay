@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .state import Run
+from .sessions.models import Run
 
 
 @dataclass(frozen=True)

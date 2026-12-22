@@ -2,14 +2,15 @@
 
 import sys
 
-from PySide6.QtCore import QLockFile
+from PySide6.QtCore import QCoreApplication, QLockFile
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from . import ASSETS, config, version
 from .application.bridge import Bridge
-from .core.state import Store
+from .i18n import activate as activate_language
 from .providers import RelayError, load_backends
+from .storage.runs import Store
 from .ui.theme import apply_theme
 from .ui.window import MainWindow
 
@@ -20,6 +21,7 @@ def launch(project: str | None = None) -> int:
     app.setApplicationVersion(version())
     app.setApplicationDisplayName("Relay")
     apply_theme(app)
+    activate_language(app)
     icon = ASSETS / "static" / "relay.svg"
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
@@ -27,19 +29,31 @@ def launch(project: str | None = None) -> int:
     lock = QLockFile(str(config.data_dir() / "app.lock"))
     if not lock.tryLock(300):
         QMessageBox.information(
-            None, "Relay 已在运行", "已经有一个 Relay 窗口，请切换到那个窗口。"
+            None,
+            QCoreApplication.translate("errors", "Relay is already running"),
+            QCoreApplication.translate(
+                "errors", "A Relay window is already open; switch to that window."
+            ),
         )
         return 0
     try:
         try:
             store = Store(config.data_dir() / "runs.sqlite3")
         except OSError as exc:
-            QMessageBox.critical(None, "无法读取运行记录", str(exc))
+            QMessageBox.critical(
+                None,
+                QCoreApplication.translate("errors", "Cannot read the run records"),
+                str(exc),
+            )
             return 1
         try:
             backends = load_backends()
         except (OSError, ValueError) as exc:
-            QMessageBox.critical(None, "模型配置有误", str(exc))
+            QMessageBox.critical(
+                None,
+                QCoreApplication.translate("errors", "The model configuration is invalid"),
+                str(exc),
+            )
             return 1
         bridge = Bridge(store, backends)
         try:
@@ -49,7 +63,9 @@ def launch(project: str | None = None) -> int:
         finally:
             bridge.close()
     except (RelayError, OSError, ValueError) as exc:
-        QMessageBox.critical(None, "Relay 无法启动", str(exc))
+        QMessageBox.critical(
+            None, QCoreApplication.translate("errors", "Relay cannot start"), str(exc)
+        )
         return 1
     finally:
         lock.unlock()

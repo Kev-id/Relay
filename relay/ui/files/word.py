@@ -4,8 +4,11 @@ import re
 from zipfile import ZipFile
 
 from defusedxml.ElementTree import fromstring
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication
 
 from ...providers import RelayError
+
+PLACEHOLDER = QT_TRANSLATE_NOOP("documents", "[Unrecognized image or embedded object")
 
 
 def _tag(node):
@@ -15,7 +18,11 @@ def _tag(node):
 def _xml(archive, name):
     root = fromstring(archive.read(name), forbid_dtd=True)
     if sum(1 for _ in root.iter()) > 240_000:
-        raise RelayError("文档结构过于复杂，请拆分后重试")
+        raise RelayError(
+            QCoreApplication.translate(
+                "documents", "The document structure is too complex; split it and try again"
+            )
+        )
     return root
 
 
@@ -80,7 +87,8 @@ def _inline(node):
         )
         if any(_tag(e) == "txbxContent" for e in node.iter()):
             return "".join(_inline(child) for child in node)
-        return "[图片或嵌入对象未识别" + ("，说明 " + desc[:300] if desc else "") + "]"
+        note = QCoreApplication.translate("documents", ", note: ") + desc[:300] if desc else ""
+        return QCoreApplication.translate("documents", PLACEHOLDER) + note + "]"
     if tag in {"del", "moveFrom", "instrText", "fallback", "Fallback"} or tag.endswith("Pr"):
         return ""
     text = "".join(_inline(child) for child in node)
@@ -113,14 +121,23 @@ def word_lines(archive: ZipFile):
     root = _xml(archive, "word/document.xml")
     body = root.find("./{*}body")
     if body is None:
-        raise RelayError("Word 文档中未找到正文")
+        raise RelayError(
+            QCoreApplication.translate("documents", "No body found in the Word document")
+        )
     has_text = False
+    placeholder = QCoreApplication.translate("documents", PLACEHOLDER)
+    pattern = re.compile(r"\[" + re.escape(placeholder) + r"[^\]]*\]")
     for line in _blocks(body):
-        if re.sub(r"\[图片或嵌入对象未识别[^\]]*\]", "", line).strip(" |"):
+        if pattern.sub("", line).strip(" |"):
             has_text = True
         yield line
     if not has_text:
-        raise RelayError("Word 正文只有图片或为空，请先做 OCR 或另存为文字版")
+        raise RelayError(
+            QCoreApplication.translate(
+                "documents",
+                "The Word body only has images or is empty; run OCR or save a text version first",
+            )
+        )
     for part in ("word/footnotes.xml", "word/endnotes.xml"):
         if part in archive.namelist():
             yield from _blocks(_xml(archive, part))
@@ -136,4 +153,4 @@ def slide_lines(archive: ZipFile):
         root = _xml(archive, path)
         text = "\n".join(_inline(p) for p in root.findall(".//{*}p")).strip()
         if text:
-            yield f"[幻灯片 {index}]\n{text}"
+            yield QCoreApplication.translate("documents", "[Slide {}]\n{}").format(index, text)

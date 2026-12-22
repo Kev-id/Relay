@@ -60,7 +60,9 @@ def measure():
             for _ in range(8):
                 window.thread.set_run(None)
                 app.processEvents()
-                data["list_1000"].append(sample(app, lambda: window._fill_sessions(rows)))
+                data["list_1000"].append(
+                    sample(app, lambda: window.history._fill_sessions(rows))
+                )
                 data["open_100"].append(sample(app, lambda: window.show_run(run)))
                 updated = run.model_copy(deep=True)
                 updated.add_line(

@@ -45,26 +45,31 @@ def test_two_consecutive_turns_use_separate_inputs(app, tmp_path, data_dir, monk
     window = MainWindow(store, bridge, services, str(root))
     window.show()
     try:
-        window.choose_files(["one.txt"])
+        window.models.choose_files(["one.txt"])
         window.composer.set_text("第一问")
         window.composer.submit()
         wait_until(
-            app, lambda: received and "等待响应" in window.composer.progress.label.text()
+            app,
+            lambda: (
+                received and "Waiting for the response" in window.composer.progress.label.text()
+            ),
         )
-        serial = store.serial(window.run_id)
-        window.choose_target(Target(provider="local", model="different", reasoning="high"))
-        window.choose_files(["two.txt"])
+        serial = store.serial(window.active.run_id)
+        window.models.choose_target(
+            Target(provider="local", model="different", reasoning="high")
+        )
+        window.models.choose_files(["two.txt"])
         window.composer.set_text("第二问")
         QTest.keyClick(window.composer.input, Qt.Key.Key_Return)
-        window.choose_files([])
+        window.models.choose_files([])
         window.composer.set_text("下一条草稿")
         window.poll()
-        assert store.serial(window.run_id) == serial
+        assert store.serial(window.active.run_id) == serial
         assert len(received) == 1
         assert received[0][:2] == ("base", "") and "one.txt" in str(received[0])
         assert "two.txt" not in str(received[0]) and "FIRST-A" not in str(received[0])
         allow_response.set()
-        wait_until(app, lambda: len(received) == 2 and not window.current)
+        wait_until(app, lambda: len(received) == 2 and not window.active.current)
         assert received[1][:2] == ("different", "high")
         assert "two.txt" in str(received[1]) and "one.txt" not in str(received[1])
         assert [line["text"] for line in received[1][2]["最近对话"]] == [
@@ -74,7 +79,7 @@ def test_two_consecutive_turns_use_separate_inputs(app, tmp_path, data_dir, monk
         ]
         assert (
             window.composer.input.toPlainText() == "下一条草稿"
-            and window.selection().files == ()
+            and window.models.selection().files == ()
         )
         assert [line.text for line in window.thread.shown] == [
             "第一问",
@@ -105,14 +110,14 @@ def test_first_scene_is_read_only_and_no_call_until_start(app, data_dir, monkeyp
     window.show()
     try:
         window.composer.set_text("选择哪一种技术方案？")
-        window.session_view.scenarios.cards["联合评审"].click()
-        wait_until(app, lambda: window.thread.plan_card and not window.current)
+        window.session_view.scenarios.cards["collaborative-review"].click()
+        wait_until(app, lambda: window.thread.plan_card and not window.active.current)
         assert not calls
         assert window.composer.input.toPlainText() == "选择哪一种技术方案？"
-        assert "开始运行" in window.composer.input.placeholderText()
-        assert not window.run.job.project
-        assert {n.mode for n in window.run.job.flow.nodes} == {"read"}
-        assert {n.target.model for n in window.run.job.flow.nodes} == {"chair", "peer"}
+        assert "Run workflow" in window.composer.input.placeholderText()
+        assert not window.active.run.job.project
+        assert {n.mode for n in window.active.run.job.flow.nodes} == {"read"}
+        assert {n.target.model for n in window.active.run.job.flow.nodes} == {"chair", "peer"}
     finally:
         bridge.close()
         window.close()

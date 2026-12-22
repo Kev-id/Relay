@@ -56,13 +56,17 @@ class Reply(Markdown):
         menu = QMenu(self)
         selection = selected.replace("\u2029", "\n").strip()
         if selection:
-            menu.addAction("复制选中内容", lambda: QApplication.clipboard().setText(selection))
+            menu.addAction(
+                self.tr("Copy selection"), lambda: QApplication.clipboard().setText(selection)
+            )
             if self.tools is not None:
-                menu.addAction("收集到灵感箱", lambda: self.tools.collect(selection))
-        menu.addAction("复制全文", lambda: QApplication.clipboard().setText(self.source))
+                menu.addAction(self.tr("Save to inbox"), lambda: self.tools.collect(selection))
+        menu.addAction(
+            self.tr("Copy all"), lambda: QApplication.clipboard().setText(self.source)
+        )
         if self.tools is not None:
-            menu.addAction("收藏这条回复", self.tools.bookmark_whole)
-            menu.addAction("导出为 Markdown", self.tools.export)
+            menu.addAction(self.tr("Save this reply"), self.tools.bookmark_whole)
+            menu.addAction(self.tr("Export as Markdown"), self.tools.export)
         return menu
 
     def resizeEvent(self, event):
@@ -91,7 +95,7 @@ class LiveReply(Reply):
     def __init__(self):
         super().__init__("", plain=True)
         self.source = ""
-        self.setAccessibleName("正在生成的回复")
+        self.setAccessibleName(self.tr("Reply being generated"))
 
     def display(self, text: str):
         if text == self.source:
@@ -157,12 +161,14 @@ class ReplyTools(QWidget):
         label = title or reply_title()
         self.source_label = label.text() if isinstance(label, QLabel) else "Relay"
         head.addWidget(label, 1)
-        self.expand = self._tool("展开全文", "maximize-2")
+        self.expand = self._tool(self.tr("Expand"), "maximize-2")
         self.expand.setVisible(reply.document().size().height() + 10 > reply.limit)
         reply.height_changed.connect(self.expand.setVisible)
         self.expand.clicked.connect(reply.toggle)
         self.expand.clicked.connect(
-            lambda: self.expand.setText("收起" if reply.expanded else "展开全文")
+            lambda: self.expand.setText(
+                self.tr("Collapse") if reply.expanded else self.tr("Expand")
+            )
         )
         head.addWidget(self.expand)
         box.addLayout(head)
@@ -172,39 +178,39 @@ class ReplyTools(QWidget):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(4)
         row.addStretch(1)
-        self.toc = self._icon_tool("目录", "list-checks")
+        self.toc = self._icon_tool(self.tr("Outline"), "list-checks")
         self.toc.setVisible(len(reply.headings()) >= 3)
         self.toc.clicked.connect(self._open_toc)
         row.addWidget(self.toc)
-        self.reader_button = self._icon_tool("沉浸阅读", "eye")
+        self.reader_button = self._icon_tool(self.tr("Focus reading"), "eye")
         self.reader_button.setVisible(len(source) >= 400 or len(reply.headings()) >= 3)
         self.reader_button.clicked.connect(self._open_reader)
         row.addWidget(self.reader_button)
         blocks = code_blocks(source)
         if blocks:
-            self.code = self._icon_tool("复制代码", "file-code")
+            self.code = self._icon_tool(self.tr("Copy code"), "file-code")
             if len(blocks) == 1:
                 self.code.clicked.connect(lambda: self._copy_text(self.code, blocks[0][1]))
             else:
                 menu = QMenu(self.code)
                 for i, (lang, content) in enumerate(blocks, 1):
                     menu.addAction(
-                        f"{i}  ·  {lang[:20] or '代码'}",
+                        f"{i}  ·  {lang[:20] or self.tr('code')}",
                         lambda _=False, c=content: self._copy_text(self.code, c),
                     )
                 self.code.setMenu(menu)
             row.addWidget(self.code)
-        self.copy = self._icon_tool("复制全文", "copy")
+        self.copy = self._icon_tool(self.tr("Copy all"), "copy")
         self.copy.clicked.connect(lambda: self._copy_text(self.copy, source))
         row.addWidget(self.copy)
-        self.quote = self._icon_tool("引用到输入框", "message-square")
+        self.quote = self._icon_tool(self.tr("Quote to input"), "message-square")
         self.quote.setVisible(quote)
         self.quote.clicked.connect(lambda: self.quote_requested.emit(source))
         row.addWidget(self.quote)
-        self.bookmark = self._icon_tool("收藏这条回复", "save")
+        self.bookmark = self._icon_tool(self.tr("Save this reply"), "save")
         self.bookmark.clicked.connect(self.bookmark_whole)
         row.addWidget(self.bookmark)
-        self.export_button = self._icon_tool("导出为 Markdown", "download")
+        self.export_button = self._icon_tool(self.tr("Export as Markdown"), "download")
         self.export_button.clicked.connect(self.export)
         row.addWidget(self.export_button)
         head.addWidget(self.actions)
@@ -251,14 +257,14 @@ class ReplyTools(QWidget):
 
     def export(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出回复", "回复.md", "Markdown 文档 (*.md)"
+            self, self.tr("Export reply"), "Reply.md", self.tr("Markdown files (*.md)")
         )
         if not path:
             return
         try:
             Path(path).write_text(self.source, encoding="utf-8")
         except OSError as exc:
-            QMessageBox.warning(self, "导出失败", str(exc))
+            QMessageBox.warning(self, self.tr("Export failed"), str(exc))
 
     def _open_toc(self):
         if self._flyout is not None:
@@ -331,7 +337,6 @@ class ConversationFind(QWidget):
         row.setContentsMargins(18, 5, 16, 4)
         row.addStretch()
         self.input = QLineEdit()
-        self.input.setPlaceholderText("查找消息 · Enter 下一条")
         self.input.setObjectName("SessionSearch")
         self.input.setClearButtonEnabled(True)
         self.input.setMinimumWidth(170)
@@ -343,19 +348,34 @@ class ConversationFind(QWidget):
         self.counter = QLabel()
         self.counter.setObjectName("Muted")
         row.addWidget(self.counter)
-        for icon, title, slot in (
-            ("arrow-left", "上一条", lambda: self.move_match(-1)),
-            ("arrow-right", "下一条", lambda: self.move_match(1)),
-            ("x", "关闭", self.dismiss),
+        self.nav_buttons = []
+        for icon, key, slot in (
+            ("arrow-left", "previous", lambda: self.move_match(-1)),
+            ("arrow-right", "next", lambda: self.move_match(1)),
+            ("x", "close", self.dismiss),
         ):
             button = ActionButton()
             button.setObjectName("Tool")
-            button.setToolTip(title)
-            button.setAccessibleName(title)
             theme.set_icon(button, icon, theme.MUTED, 15)
             button.clicked.connect(slot)
             row.addWidget(button)
+            self.nav_buttons.append((button, key))
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
         self.hide()
+
+    def retranslate(self):
+        self.input.setPlaceholderText(self.tr("Find in messages · Enter for next"))
+        titles = {
+            "previous": self.tr("Previous"),
+            "next": self.tr("Next"),
+            "close": self.tr("Close"),
+        }
+        for button, key in self.nav_buttons:
+            button.setToolTip(titles[key])
+            button.setAccessibleName(titles[key])
 
     def open(self):
         self.show()
@@ -400,7 +420,7 @@ class ConversationFind(QWidget):
 
     def move_match(self, delta):
         if not self.matches:
-            self.counter.setText("无匹配")
+            self.counter.setText(self.tr("No matches"))
             return
         self._clear_marks()
         self.index = (self.index + delta) % len(self.matches)

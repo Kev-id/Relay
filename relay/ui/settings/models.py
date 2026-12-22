@@ -3,7 +3,7 @@
 import re
 
 from pydantic import ValidationError
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -21,8 +21,9 @@ from PySide6.QtWidgets import (
 
 from ... import ROOT
 from ...model_catalog import REFRESHABLE, catalogue
-from ...providers import Backend, unavailable
+from ...providers import Backend
 from .. import theme
+from ..labels import unavailable
 from ..widgets.common import ProgressRow, section
 
 KINDS = [
@@ -34,13 +35,35 @@ KINDS = [
 ]
 
 KIND_HINTS = {
-    "codex": "分析使用 read-only 沙箱，授权执行使用 workspace-write。保留 Codex 本机配置。",
-    "claude": "分析使用 plan 模式，执行使用 acceptEdits。工具与额外权限遵循 Claude Code 配置。",
-    "gemini": "分析使用 plan 模式，执行使用 auto_edit。请先在终端登录 gemini。",
-    "agy": "分析使用 plan 模式，执行使用 accept-edits。登录和工具由 agy 管理。",
-    "opencode": "在 OpenCode 里用 /connect 连接 DeepSeek、GLM 等服务，再刷新列表。模型格式为 provider/model。分析用 plan，执行用 build。",
+    "codex": QT_TRANSLATE_NOOP(
+        "ModelsDialog",
+        "Analysis uses the read-only sandbox; approved execution uses workspace-write. "
+        "Your local Codex configuration is kept.",
+    ),
+    "claude": QT_TRANSLATE_NOOP(
+        "ModelsDialog",
+        "Analysis uses plan mode; execution uses acceptEdits. Tools and extra permissions "
+        "follow your Claude Code configuration.",
+    ),
+    "gemini": QT_TRANSLATE_NOOP(
+        "ModelsDialog",
+        "Analysis uses plan mode; execution uses auto_edit. Sign in to gemini in a terminal first.",
+    ),
+    "agy": QT_TRANSLATE_NOOP(
+        "ModelsDialog",
+        "Analysis uses plan mode; execution uses accept-edits. Sign-in and tools are managed by agy.",
+    ),
+    "opencode": QT_TRANSLATE_NOOP(
+        "ModelsDialog",
+        "Use /connect in OpenCode to reach DeepSeek, GLM and other services, then refresh. "
+        "Models use the provider/model form. Analysis uses plan, execution uses build.",
+    ),
 }
-FIELD_NAMES = {"label": "显示名称", "kind": "Agent", "model": "模型 ID"}
+FIELD_NAMES = {
+    "label": QT_TRANSLATE_NOOP("ModelsDialog", "Display name"),
+    "kind": QT_TRANSLATE_NOOP("ModelsDialog", "Agent"),
+    "model": QT_TRANSLATE_NOOP("ModelsDialog", "Model ID"),
+}
 
 
 def quote(value: str) -> str:
@@ -70,16 +93,26 @@ def describe_error(exc: Exception) -> str:
         for item in exc.errors():
             location = item.get("loc") or ()
             field = ".".join(str(part) for part in location if isinstance(part, str))
-            name = FIELD_NAMES.get(field, field or "配置")
-            message = str(item.get("msg", "无效"))
+            name = QCoreApplication.translate("ModelsDialog", FIELD_NAMES.get(field, field))
+            if not field:
+                name = QCoreApplication.translate("ModelsDialog", "Configuration")
+            message = QCoreApplication.translate("ModelsDialog", item.get("msg", "Invalid"))
             if item.get("type") == "string_pattern_mismatch":
-                message = "格式不正确"
+                message = QCoreApplication.translate("ModelsDialog", "Wrong format")
             elif item.get("type") == "missing":
-                message = "不能为空"
-            parts.append(f"{name}：{message}")
-        return "；".join(dict.fromkeys(parts)) or "配置不完整"
+                message = QCoreApplication.translate("ModelsDialog", "Cannot be empty")
+            parts.append(
+                QCoreApplication.translate("ModelsDialog", "{}: {}").format(name, message)
+            )
+        return "; ".join(dict.fromkeys(parts)) or QCoreApplication.translate(
+            "ModelsDialog", "Incomplete configuration"
+        )
     text = str(exc).strip()
-    return text.splitlines()[-1] if text else "配置不完整"
+    return (
+        text.splitlines()[-1]
+        if text
+        else QCoreApplication.translate("ModelsDialog", "Incomplete configuration")
+    )
 
 
 class ModelsDialog(QDialog):
@@ -92,22 +125,22 @@ class ModelsDialog(QDialog):
         self.rows = {name: item.model_dump() for name, item in backends.items()}
         self.backends = dict(backends)
         self.current = ""
-        self.setWindowTitle("本机 Agent")
+        self.setWindowTitle(self.tr("Local agents"))
         self.resize(840, 490)
 
         self.list = QListWidget()
         self.list.currentRowChanged.connect(self._select_row)
-        add_blank = QPushButton("添加 Agent 配置")
+        add_blank = QPushButton(self.tr("Add agent configuration"))
         theme.set_icon(add_blank, "plus", theme.TEXT2, 15)
         add_blank.clicked.connect(self._add)
 
         self.list_box = QVBoxLayout()
         self.list_box.setContentsMargins(14, 12, 6, 12)
         self.list_box.setSpacing(8)
-        self.list_box.addWidget(section("CLI Agent"))
+        self.list_box.addWidget(section(self.tr("CLI agents")))
         self.list_box.addWidget(self.list, 1)
         self.list_box.addWidget(add_blank)
-        self.remove = QPushButton("移除此配置")
+        self.remove = QPushButton(self.tr("Remove this configuration"))
         theme.set_icon(self.remove, "trash", theme.TEXT2, 15)
         self.remove.clicked.connect(self._remove)
         self.remove.hide()
@@ -122,9 +155,9 @@ class ModelsDialog(QDialog):
         self.model.setEditable(True)
         self.model.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.model.setMinimumWidth(200)
-        self.fetch = QPushButton("拉取模型")
+        self.fetch = QPushButton(self.tr("Fetch models"))
         theme.set_icon(self.fetch, "refresh-cw", theme.TEXT2, 15)
-        self.fetch.setToolTip("读取本机 CLI 的模型目录")
+        self.fetch.setToolTip(self.tr("Read the model catalogue from the local CLI"))
         self.fetch.clicked.connect(self._fetch_models)
         model_row = QWidget()
         model_box = QHBoxLayout(model_row)
@@ -140,21 +173,21 @@ class ModelsDialog(QDialog):
         self.state.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.SMALL}px;")
         self.progress = ProgressRow()
         self.progress.cancel.connect(self.cancel_requested.emit)
-        probe = QPushButton("测试连接")
+        probe = QPushButton(self.tr("Test connection"))
         theme.set_icon(probe, "plug-zap", theme.TEXT2, 15)
         probe.clicked.connect(self._probe)
         probe.setEnabled(False)
         self.probe = probe
-        self.probe.setToolTip("发起一次真实请求，可能产生费用")
+        self.probe.setToolTip(self.tr("Sends one real request and may incur cost"))
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(9)
-        form.addRow("显示名称", self.label)
-        form.addRow("执行程序", self.kind)
-        form.addRow("默认模型", model_row)
+        form.addRow(self.tr("Display name"), self.label)
+        form.addRow(self.tr("Executable"), self.kind)
+        form.addRow(self.tr("Default model"), model_row)
         form.addRow("", self.hint)
-        form.addRow("状态", self.state)
+        form.addRow(self.tr("Status"), self.state)
         form.addRow("", self.progress)
         form.addRow("", probe)
 
@@ -162,20 +195,24 @@ class ModelsDialog(QDialog):
         right_box = QVBoxLayout(right)
         right_box.setContentsMargins(8, 12, 14, 12)
         right_box.setSpacing(10)
-        right_box.addWidget(section("Agent 设置"))
+        right_box.addWidget(section(self.tr("Agent settings")))
         right_box.addLayout(form)
         right_box.addStretch(1)
 
-        self.note = QLabel("登录由各 CLI 管理。DeepSeek 和 GLM 可通过 OpenCode 接入。")
+        self.note = QLabel(
+            self.tr(
+                "Sign-in is managed by each CLI. DeepSeek and GLM connect through OpenCode."
+            )
+        )
         self.note.setWordWrap(True)
         self.note.setStyleSheet(f"color: {theme.DIM}; font-size: {theme.TINY}px;")
-        reset = QPushButton("重置 Agent 配置")
+        reset = QPushButton(self.tr("Reset agent configuration"))
         theme.set_icon(reset, "rotate-ccw", theme.TEXT2, 15)
         reset.clicked.connect(self._reset)
-        close = QPushButton("关闭")
+        close = QPushButton(self.tr("Close"))
         theme.set_icon(close, "x", theme.MUTED, 15)
         close.clicked.connect(self.reject)
-        save = QPushButton("保存")
+        save = QPushButton(self.tr("Save"))
         theme.set_icon(save, "save", "#ffffff", 15)
         save.setObjectName("Primary")
         save.clicked.connect(self._save)
@@ -219,9 +256,17 @@ class ModelsDialog(QDialog):
                 16,
             )
         )
-        item.setText(backend.label + ("  ·  未找到" if reason else ""))
+        suffix = (
+            "  ·  " + QCoreApplication.translate("ModelsDialog", "Not found") if reason else ""
+        )
+        item.setText(backend.label + suffix)
         key = item.data(Qt.ItemDataRole.UserRole)
-        item.setToolTip(f"{key} · {reason or '已检测到 CLI'}")
+        item.setToolTip(
+            "{} · {}".format(
+                key,
+                reason or QCoreApplication.translate("ModelsDialog", "CLI detected"),
+            )
+        )
 
     def _select_row(self, index):
         item = self.list.item(index)
@@ -241,7 +286,11 @@ class ModelsDialog(QDialog):
             self.cancel_requested.emit()
             self.progress.stop()
             self.probe.setEnabled(True)
-        self.hint.setText(KIND_HINTS.get(self.kind.currentData(), ""))
+        self.hint.setText(
+            QCoreApplication.translate(
+                "ModelsDialog", KIND_HINTS.get(self.kind.currentData(), "")
+            )
+        )
         self.fetch.setEnabled(self.kind.currentData() in REFRESHABLE)
         self.model.clear()
         kind = self.kind.currentData()
@@ -253,9 +302,9 @@ class ModelsDialog(QDialog):
             self.model.setToolTip(source)
             self._show_state(backend.model_dump())
             self.model.lineEdit().setPlaceholderText(
-                "provider/model 或留空使用默认"
+                self.tr("provider/model, or empty for the default")
                 if kind == "opencode"
-                else "跟随 CLI 默认模型，或输入模型 ID"
+                else self.tr("Follow the CLI default model, or type a model ID")
             )
 
     def _form(self):
@@ -291,9 +340,11 @@ class ModelsDialog(QDialog):
         try:
             backend = Backend(**row)
         except ValueError as exc:
-            self.state.setText("配置不完整 · " + describe_error(exc))
+            self.state.setText(self.tr("Incomplete configuration · ") + describe_error(exc))
             return
-        self.state.setText(unavailable(backend) or "已检测到 CLI · 登录状态待验证")
+        self.state.setText(
+            unavailable(backend) or self.tr("CLI detected · sign-in status not verified yet")
+        )
 
     def _unique(self, base: str) -> str:
         name = base
@@ -328,13 +379,17 @@ class ModelsDialog(QDialog):
         for name, row in self.rows.items():
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", name):
                 QMessageBox.warning(
-                    self, "配置键不合法", "配置键只能包含字母、数字、下划线和短横线。"
+                    self,
+                    self.tr("Invalid configuration key"),
+                    self.tr("Keys may only contain letters, digits, underscores and dashes."),
                 )
                 return None
             try:
                 built[name] = Backend(**row)
             except ValueError as exc:
-                QMessageBox.warning(self, "配置不完整", f"{name} · {describe_error(exc)}")
+                QMessageBox.warning(
+                    self, self.tr("Incomplete configuration"), f"{name} · {describe_error(exc)}"
+                )
                 return None
         return built
 
@@ -349,7 +404,7 @@ class ModelsDialog(QDialog):
             temp.write_text(dump(built), encoding="utf-8")
             temp.replace(path)
         except OSError as exc:
-            QMessageBox.warning(self, "保存失败", str(exc))
+            QMessageBox.warning(self, self.tr("Save failed"), str(exc))
             return
         self.backends = built
         self.accept()
@@ -362,14 +417,14 @@ class ModelsDialog(QDialog):
         try:
             backend = Backend(**row)
         except ValueError as exc:
-            self.state.setText("配置不完整 · " + describe_error(exc))
+            self.state.setText(self.tr("Incomplete configuration · ") + describe_error(exc))
             return
         self.state.setText("")
         self.progress.start(
-            f"正在连接 {row['label']}…",
+            self.tr("Connecting to {}…").format(row["label"]),
             [
-                (3, "已发送请求，等待模型回复…"),
-                (10, "模型响应较慢，可以继续等待或取消"),
+                (3, self.tr("Request sent, waiting for the model to reply…")),
+                (10, self.tr("The model is slow to respond; keep waiting or cancel")),
             ],
         )
         self.probe.setEnabled(False)
@@ -383,15 +438,15 @@ class ModelsDialog(QDialog):
         try:
             backend = Backend(**row)
         except ValueError as exc:
-            self.state.setText("配置不完整 · " + describe_error(exc))
+            self.state.setText(self.tr("Incomplete configuration · ") + describe_error(exc))
             return
         if backend.kind not in REFRESHABLE:
-            self.state.setText("该 CLI 支持使用别名或输入模型 ID。")
+            self.state.setText(self.tr("This CLI supports aliases or typing a model ID."))
             return
         self.state.setText("")
         self.progress.start(
-            "正在读取模型列表…",
-            [(5, "服务响应较慢，可以继续等待或取消")],
+            self.tr("Reading the model list…"),
+            [(5, self.tr("The service is slow to respond; keep waiting or cancel"))],
         )
         self.fetch.setEnabled(False)
         self.models_requested.emit(backend)
@@ -406,7 +461,11 @@ class ModelsDialog(QDialog):
             self.model.setCurrentText(current)
         else:
             self.model.setCurrentText("")
-        self.state.setText(f"读取到 {len(names)} 个模型，可在下拉里选择或手工填写。")
+        self.state.setText(
+            self.tr("Loaded {} models; pick one from the list or type your own.").format(
+                len(names)
+            )
+        )
 
     def show_models_error(self, message: str):
         self.progress.stop()
@@ -416,21 +475,23 @@ class ModelsDialog(QDialog):
     def _reset(self):
         path = ROOT / "agents.local.toml"
         if not path.exists():
-            self.note.setText("没有本地覆盖文件。")
+            self.note.setText(self.tr("There is no local override file."))
             return
         choice = QMessageBox.question(
             self,
-            "重置 Agent 配置",
-            "将删除 agents.local.toml，重启后恢复默认 Agent 列表。",
+            self.tr("Reset agent configuration"),
+            self.tr(
+                "This deletes agents.local.toml; the default agent list returns after a restart."
+            ),
         )
         if choice != QMessageBox.StandardButton.Yes:
             return
         try:
             path.unlink()
         except OSError as exc:
-            QMessageBox.warning(self, "删除失败", str(exc))
+            QMessageBox.warning(self, self.tr("Delete failed"), str(exc))
             return
-        self.note.setText("已删除本地配置，重启应用后生效。")
+        self.note.setText(self.tr("Local configuration deleted; it applies after a restart."))
 
     def show_probe(self, message: str):
         self.progress.stop()

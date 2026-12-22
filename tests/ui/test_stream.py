@@ -19,18 +19,18 @@ from .test_delivery import wait_until
 def test_switching_drafts_routes_text_by_request(window, tmp_path):
     first = session(window, tmp_path)
     send(window, "问题一")
-    one = window.current
+    one = window.active.current
     window.bridge.preview.emit(one, "甲")
     assert window.thread.live.toPlainText() == "甲"
     session(window, tmp_path)
     assert window.thread.live is None
     send(window, "问题二")
-    two = window.current
+    two = window.active.current
     window.bridge.preview.emit(two, "乙")
     window.bridge.preview.emit(one, "甲的补充")
     assert window.thread.live.toPlainText() == "乙"
     complete(window, two)
-    window._activate(first)
+    window.activate_session(first)
     assert window.thread.live.toPlainText() == "甲的补充"
     window.bridge.preview.emit(one, "甲的补充\n<b>测试</b>")
     assert window.thread.live.toPlainText() == "甲的补充\n<b>测试</b>"
@@ -78,20 +78,20 @@ def test_stream_updates_only_after_valid_completion(app, data_dir, success, monk
         send(window, "先答复")
         wait_until(app, lambda: window.thread.live)
         assert window.thread.live.toPlainText() == "答复"
-        assert "正在接收回答" in window.composer.progress.label.text()
-        assert [line.text for line in store.get(window.run_id).chat] == ["先答复"]
+        assert "Receiving answer" in window.composer.progress.label.text()
+        assert [line.text for line in store.get(window.active.run_id).chat] == ["先答复"]
         send(window, "再回答")
         release.set()
-        wait_until(app, lambda: not window.current)
+        wait_until(app, lambda: not window.active.current)
         assert window.thread.live is None
-        response = [line.text for line in store.get(window.run_id).chat]
+        response = [line.text for line in store.get(window.active.run_id).chat]
         if success:
             assert response == ["先答复", "答复完成", "再回答", "答复完成"]
             assert len(calls) == 2
         else:
             assert len(calls) == 1 and response == ["先答复"]
-            assert window.run_id in window.paused
-            assert "中断" in window.errors[window.run_id]
+            assert window.active.run_id in window.active.outbox.paused
+            assert "中断" in window.active.outbox.errors[window.active.run_id]
     finally:
         release.set()
         bridge.close()

@@ -1,28 +1,28 @@
-# 0.11.0 Beta 验证记录
+# 0.11.0 Beta Validation Record
 
-以下是本次发布前在 Windows 上运行的两项小型验收。通过应用的 Runtime 和真实 CLI 完成，使用临时数据库、合成数据和独立的示例仓库。界面动图展示的是模拟会话。不同 CLI 版本和账号的结果可能不同。
+Below are two small acceptance checks run on Windows prior to this release. They were carried out through the application's Runtime and real CLIs, using a temporary database, synthetic data, and an isolated sample repository. Interface animations depict simulated sessions. Results may vary across CLI versions and accounts.
 
-## 数模练习 · 联合评审
+## Mathematical Modeling Exercise · Joint Review
 
-让 Codex 和 OpenCode 分别作答，交换方案复核，再交给 Codex 汇总。OpenCode 使用 `opencode/deepseek-v4.1-flash-free`，可用模型会变化。两份独立方案、两次交叉复核和一次综合结论共五个节点完成。
+Codex and OpenCode each produced an answer independently, exchanged solutions for cross-review, and then handed the work back to Codex for synthesis. OpenCode used `opencode/deepseek-v4.1-flash-free`; the available models are subject to change. Five nodes completed the run: two independent solutions, two cross-reviews, and one consolidated conclusion.
 
-> 某诊所每天备货，需求为 20、40、60 份的概率分别是 0.20、0.50、0.30。每多备一份损失 2 元，每少备一份损失 6 元。该备多少？与备 40 份相比能省多少？改变缺货代价时，哪些阈值会改变决策？
+> A clinic restocks daily. Demand is 20, 40, or 60 units with probabilities 0.20, 0.50, and 0.30 respectively. Every unit overstocked costs 2 yuan, and every unit understocked costs 6 yuan. How many units should be stocked? How much can be saved compared with stocking 40 units? Which thresholds would change the decision when the shortage cost changes?
 
-独立复算得到下表。
+Independent recalculation yields the table below.
 
-| 备货量 | 期望日损失 |
+| Stock quantity | Expected daily loss |
 | --- | --- |
-| 20 | 0.50 × 20 × 6 + 0.30 × 40 × 6 = 132 元 |
-| 40 | 0.20 × 20 × 2 + 0.30 × 20 × 6 = 44 元 |
-| 60 | 0.20 × 40 × 2 + 0.50 × 20 × 2 = 36 元 |
+| 20 | 0.50 × 20 × 6 + 0.30 × 40 × 6 = 132 yuan |
+| 40 | 0.20 × 20 × 2 + 0.30 × 20 × 6 = 44 yuan |
+| 60 | 0.20 × 40 × 2 + 0.50 × 20 × 2 = 36 yuan |
 
-综合结论选择 60 份，比备 40 份每天少损失 8 元。若缺货单位损失为正数 `c`，从 20 份增至 40 份时，每多备一份的期望损失变化是 `0.4 − 0.8c`。从 40 份增至 60 份时是 `1.4 − 0.3c`。因此切换阈值是 0.5 和 14/3 元。阈值处相邻两档之间的整数解并列最优。综合结论与上述复算一致。
+The consolidated conclusion selects 60 units, saving 8 yuan per day over stocking 40 units. Let the unit shortage loss be a positive number `c`. When increasing from 20 to 40 units, the change in expected loss per additional unit stocked is `0.4 − 0.8c`. When increasing from 40 to 60 units it is `1.4 − 0.3c`. The switching thresholds are therefore 0.5 and 14/3 yuan. At those thresholds, integer solutions between adjacent tiers are tied as optima. The consolidated conclusion matches the recalculation above.
 
-该题验证跨 CLI 传递、复核与汇总，没有测试整篇竞赛论文生成或评奖水平。
+This exercise validates cross-CLI handoff, review, and synthesis. It does not test full competition-paper generation or award-level scoring.
 
-## 软件开发 · 自由协作
+## Software Development · Unstructured Collaboration
 
-新建一个 Git 仓库，仅包含 `cart.py` 和 `check.py`。运费函数最初只在金额大于 50 时免邮。要求满 50 即免邮，只允许修改 `cart.py`。
+A fresh Git repository was created containing only `cart.py` and `check.py`. The original shipping function granted free shipping only when the amount exceeded 50. The requirement was to grant free shipping at exactly 50 and above, modifying only `cart.py`.
 
 ```python
 from cart import shipping
@@ -30,14 +30,14 @@ from cart import shipping
 assert [shipping(n) for n in (0, 49, 50, 51)] == [5, 5, 0, 0]
 ```
 
-验收要求包括提交前确认范围、独立审查、仅集成到独立分支、原分支的 HEAD 和已跟踪内容不变。
+Acceptance requirements included scoping confirmation before submission, independent review, integration only into an isolated branch, and keeping the original branch's HEAD and tracked content unchanged.
 
-OpenCode 已生成单文件分工，Codex 修改了条件并运行检查。独立 Codex 会话核对了补丁和四个测试输入，并对一次范围违规提出异议。本次记录只确认上述步骤和拦截行为。真实模型自动集成尚未列为通过，分支集成另有临时 Git 仓库的离线回归测试。
+OpenCode produced a single-file division of labor, Codex modified the condition and ran the check. A separate Codex session verified the patch and all four test inputs, and raised an objection to one scope violation. This record only confirms the steps above and the interception behavior. Automatic integration by real models is not yet marked as passed; branch integration is covered by a separate offline regression test in a temporary Git repository.
 
-## 边界和失败情况
+## Edge Cases and Failures
 
-- OpenCode 的只读代码评审曾超过验收脚本设定的 150 秒和 330 秒上限，另一次 Codex 只读评审无法访问工作树外的 Git 元数据，均未自动集成。现在会标记小型文本补丁是否完整，截断内容、二进制和大改动仍需额外核查。
-- CLI 对文件的实际访问范围取决于工具和系统权限。执行 CLI 曾报告误列了工作树外的目录名，Reviewer 因此退回了一次已通过功能测试的改动。已收紧角色提示，但工作树和提示词都不能代替系统沙箱。不要在含有敏感信息的环境中试跑不受信任的项目。
-- 总控曾对单项委派返回多项任务，Relay 阻止了执行。可明确要求只生成一张指派卡，在卡上调整评审方。
-- 本次未完成 Claude Code、Antigravity 和 Gemini CLI 的完整联调。CLI 已安装不等于已登录或有额度。OpenCode 默认模型报错时，应在其终端中检查配置，或选择本机可用的模型。
-- 公开版本的 360 项离线测试、Ruff 检查、打包程序自检均在本机通过。离线测试默认使用模拟服务，真实联调会消耗额度。
+- OpenCode's read-only code review once exceeded the acceptance script's caps of 150 seconds and 330 seconds. In another instance, a Codex read-only review could not access Git metadata outside the working tree. Neither auto-integrated. The tool now marks whether small text patches are complete; truncated content, binaries, and large changes still require additional review.
+- The CLI's actual file-access scope depends on tooling and system permissions. The executing CLI once reported directory names outside the working tree by mistake, so the Reviewer rejected one change that had already passed functional tests. Role prompts have been tightened, but neither the working tree nor prompts can replace a system sandbox. Do not run untrusted projects in environments containing sensitive information.
+- The orchestrator once returned multiple tasks for a single delegation; Relay blocked execution. You can explicitly request that only a single assignment card be generated, and adjust the reviewer role on that card.
+- Full end-to-end integration testing for Claude Code, Antigravity, and the Gemini CLI was not completed in this run. A CLI being installed does not mean it is logged in or has quota available. When OpenCode's default model errors out, check the configuration in its terminal or pick a model available on the local machine.
+- The public build's 360-item offline test suite, Ruff checks, and packager self-test all passed locally. Offline tests use mocked services by default; real end-to-end runs will consume quota.

@@ -23,6 +23,7 @@ a = Analysis(
         (str(ROOT / "models.toml"), "."),
         (str(ROOT / "pyproject.toml"), "."),
         (str(ROOT / "relay" / "static"), "relay/static"),
+        (str(ROOT / "relay" / "i18n" / "translations"), "relay/i18n/translations"),
         (str(ROOT / "relay" / "legacy" / "experiment.py"), "relay/legacy"),
     ],
     hiddenimports=[],

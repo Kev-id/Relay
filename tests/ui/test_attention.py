@@ -6,19 +6,19 @@ from .support import build_run
 def test_pending_rows_and_f6_keep_separate_unsent_replies(window, tmp_path, app):
     run = build_run(tmp_path)
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     card = window.thread.result
     assert card.key == "design" and "quality" in card.lines
     card.lines["quality"].click()
-    assert window.selected == "quality"
+    assert window.active.selected == "quality"
     window.panel.feedback.setPlainText("回答质量问题")
     window.next_action.trigger()
-    assert window.selected == "design" and not window.panel.feedback.toPlainText()
+    assert window.active.selected == "design" and not window.panel.feedback.toPlainText()
     window.panel.feedback.setPlainText("建议调整设计")
-    window.next_attention()
+    window.runs.next_attention()
     assert window.panel.feedback.toPlainText() == "回答质量问题"
     window.close_panel()
-    window.next_attention()
+    window.runs.next_attention()
     assert window.panel.feedback.toPlainText() == "建议调整设计"
     card.toggle.click()
     assert set(card.lines) == set(run.steps)
@@ -33,7 +33,7 @@ def test_pending_rows_and_f6_keep_separate_unsent_replies(window, tmp_path, app)
 def test_confirm_does_not_repeat_on_double_click(window, tmp_path):
     run = build_run(tmp_path)
     window.store.save(run)
-    window._activate(run)
+    window.activate_session(run)
     window.select_node("design")
     window.panel.primary.click()
     window.panel.primary.click()

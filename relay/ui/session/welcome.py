@@ -53,27 +53,45 @@ class WorkflowMark(QWidget):
 class Welcome(QWidget):
     def __init__(self):
         super().__init__()
+        self.free = False
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 10)
         box.setSpacing(12)
-        self.title = QLabel("今天想完成什么？")
+        self.title = QLabel()
         self.title.setObjectName("Hero")
         self.mark = WorkflowMark()
         self.logo = QLabel()
         self.logo.setPixmap(theme.icon("message-square", theme.ACCENT, 38).pixmap(38, 38))
-        self.tip = QLabel("直接点名 CLI，或点「任务指派」。确认后才会启动成员。")
+        self.tip = QLabel()
         self.tip.setObjectName("Muted")
         self.tip.setWordWrap(False)
         self.tip.setAlignment(Qt.AlignmentFlag.AlignCenter)
         for part in (self.mark, self.logo, self.title, self.tip):
             box.addWidget(part, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
         self.set_free(False)
 
+    def retranslate(self):
+        self.title.setText(
+            self.tr("What should the team take on?")
+            if self.free
+            else self.tr("What do you want to get done today?")
+        )
+        self.tip.setText(
+            self.tr(
+                "Name a CLI directly, or click Assign task. Members start only after confirmation."
+            )
+        )
+
     def set_free(self, free):
+        self.free = free
         self.mark.setVisible(not free)
         self.logo.setVisible(free)
         self.tip.setVisible(free)
-        self.title.setText("想把什么交给团队？" if free else "今天想完成什么？")
+        self.retranslate()
 
 
 class DelegateGuide(QWidget):
@@ -84,9 +102,9 @@ class DelegateGuide(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 8, 20, 18)
         layout.setSpacing(8)
-        label = QLabel("试着这样说")
-        label.setObjectName("Dim")
-        layout.addWidget(label, 0, Qt.AlignmentFlag.AlignCenter)
+        self.label = QLabel()
+        self.label.setObjectName("Dim")
+        layout.addWidget(self.label, 0, Qt.AlignmentFlag.AlignCenter)
         self.row = QHBoxLayout()
         self.row.setSpacing(8)
         self.row.addStretch(1)
@@ -103,25 +121,44 @@ class DelegateGuide(QWidget):
         self.row.addStretch(1)
         layout.addLayout(self.row)
         self.hide()
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.label.setText(self.tr("Try saying this"))
+        if hasattr(self, "_names"):
+            self.examples(self._names)
 
     def examples(self, names):
+        self._names = names
         first = names[0] if names else "Codex"
         other = names[1] if len(names) > 1 else first
         labels = [
             (
-                f"让 {first} 读项目",
-                f"让 {first} 只读检查项目结构，告诉我最值得先改的一处，并给出文件位置。",
+                self.tr("Have {} read the project").format(first),
+                self.tr(
+                    "Have {} review the project structure read-only, tell me the one thing "
+                    "most worth fixing first, and point to the file."
+                ).format(first),
             ),
             (
-                "分工开发",
-                f"请让 {first} 实现搜索功能，让 {other} 独立准备测试。先确认两边的文件范围。",
+                self.tr("Split the work"),
+                self.tr(
+                    "Have {} implement the search feature and {} prepare tests independently. "
+                    "Confirm the file scope on both sides first."
+                ).format(first, other),
             ),
             (
-                "独立评审",
-                f"请另开一个 {other} 只读会话，检查刚才的方案，找出一个能推翻结论的反例。",
+                self.tr("Independent review"),
+                self.tr(
+                    "Open another read-only {} session to review the plan above and find one "
+                    "counterexample that could overturn its conclusion."
+                ).format(other),
             ),
         ]
         for b, (label, text) in zip(self.buttons, labels, strict=True):
             b.setText(label)
-            b.setToolTip(text + "（点击填入草稿）")
+            b.setToolTip(self.tr("{}\n(Click to fill the draft)").format(text))
             b.setProperty("example", text)

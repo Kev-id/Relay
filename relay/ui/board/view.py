@@ -3,7 +3,7 @@
 import math
 import time
 
-from PySide6.QtCore import QPoint, QPointF, Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QPoint, QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core.state import Run, Step
+from ...core.sessions.models import Run, Step
 from .. import theme
 from ..widgets.common import Dot, Elided, Pill, clear_layout, duration, state_color
 from ..widgets.motion import reduced
@@ -70,7 +70,7 @@ class NodeCard(QFrame):
         top.addWidget(self.title, 1)
 
         self.model = Pill(provider_label(node), provider_color(node.target.provider))
-        self.mode = QLabel(theme.MODE_LABELS[node.mode])
+        self.mode = QLabel()
         self.mode.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.TINY}px;")
         self.time = QLabel()
         self.time.setStyleSheet(f"color: {theme.DIM}; font-size: {theme.TINY}px;")
@@ -78,12 +78,13 @@ class NodeCard(QFrame):
         meta.setSpacing(6)
         meta.addWidget(self.model)
         meta.addWidget(self.mode)
+        self.tag = None
         if spawned:
-            tag = QLabel("新增")
-            tag.setStyleSheet(
+            self.tag = QLabel()
+            self.tag.setStyleSheet(
                 f"color: {theme.ACCENT_DARK}; font-size: {theme.TINY}px; font-weight: 600;"
             )
-            meta.addWidget(tag)
+            meta.addWidget(self.tag)
         meta.addStretch(1)
         meta.addWidget(self.time)
 
@@ -102,19 +103,31 @@ class NodeCard(QFrame):
         box.addLayout(meta)
         box.addWidget(self.text)
         box.addWidget(self.note)
-        self.setToolTip(self._tooltip())
-        self.set_state(None)
 
         self.timer = QTimer(self)
         self.timer.setInterval(24)
         self.timer.timeout.connect(self._tick)
+        self._step: Step | None = None
+        self.retranslate()
+
+    def _mode_label(self) -> str:
+        return QCoreApplication.translate("labels", theme.MODE_LABELS[self.node.mode])
 
     def _tooltip(self) -> str:
         parts = [self.node.instruction]
         if self.node.needs:
-            parts.append("依赖 " + " ".join("#" + key for key in self.node.needs))
-        parts.append(theme.MODE_LABELS[self.node.mode])
+            parts.append(
+                self.tr("Depends on ") + " ".join("#" + key for key in self.node.needs)
+            )
+        parts.append(self._mode_label())
         return "\n\n".join(parts)
+
+    def retranslate(self):
+        self.mode.setText(self._mode_label())
+        if self.tag is not None:
+            self.tag.setText(self.tr("New"))
+        self.setToolTip(self._tooltip())
+        self.set_state(self._step)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -128,13 +141,15 @@ class NodeCard(QFrame):
 
     def _build_menu(self) -> QMenu:
         menu = QMenu(self)
-        menu.addAction("查看详情", lambda: self.detail_requested.emit(self.node.id))
         menu.addAction(
-            "复制节点说明",
+            self.tr("View details"), lambda: self.detail_requested.emit(self.node.id)
+        )
+        menu.addAction(
+            self.tr("Copy node instructions"),
             lambda: QApplication.clipboard().setText(self.node.instruction),
         )
         menu.addAction(
-            "复制模型",
+            self.tr("Copy model"),
             lambda: QApplication.clipboard().setText(provider_label(self.node)),
         )
         return menu
@@ -186,6 +201,7 @@ class NodeCard(QFrame):
             painter.drawRoundedRect(rect, 13, 13)
 
     def set_state(self, step: Step | None):
+        self._step = step
         state = step.state if step else "idle"
         if state != self.state:
             self.state = state
@@ -212,18 +228,22 @@ class NodeCard(QFrame):
             self.text.setStyleSheet(
                 f"color: {theme.BLUE}; font-size: {theme.SMALL}px; font-weight: 600;"
             )
-            self.text.set_full("› " + (step.activity or "处理中…"))
+            self.text.set_full("› " + (step.activity or self.tr("Working…")))
         elif state == "waiting":
             self.text.setStyleSheet(f"color: {theme.AMBER}; font-size: {theme.SMALL}px;")
-            self.text.set_full("等待你确认" if not step.question else "等待你回答")
+            self.text.set_full(
+                self.tr("Waiting for your approval")
+                if not step.question
+                else self.tr("Waiting for your answer")
+            )
         elif state == "failed":
             self.text.setStyleSheet(f"color: {theme.RED}; font-size: {theme.SMALL}px;")
-            self.text.set_full(step.error or "节点失败")
+            self.text.set_full(step.error or self.tr("Node failed"))
         else:
             self.text.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.SMALL}px;")
             self.text.set_full(self.node.instruction.replace("\n", " "))
         if step.changes:
-            self.note.set_full(f"{len(step.changes)} 个文件改动")
+            self.note.set_full(self.tr("{} file change(s)").format(len(step.changes)))
             self.note.setStyleSheet(f"color: {theme.MUTED}; font-size: {theme.TINY}px;")
             self.note.show()
         self.update()
@@ -358,7 +378,7 @@ class Board(QWidget):
         self.columns.setSpacing(32)
         self.columns.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.columns.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.empty = QLabel("还没有流程")
+        self.empty = QLabel()
         self.empty.setObjectName("Empty")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setParent(self)
@@ -367,6 +387,31 @@ class Board(QWidget):
         box.addWidget(self.empty, 1)
         box.addWidget(self.scroll, 1)
         self.scroll.hide()
+        self.retranslate()
+        from ... import i18n
+
+        i18n.bind(self)
+
+    def retranslate(self):
+        self.empty.setText(self.tr("No workflow yet"))
+        self._refresh_stage_heads()
+        for card in self.cards.values():
+            card.retranslate()
+
+    def _stage_text(self, stage, nodes) -> str:
+        run = self.run
+        if run is not None:
+            done = sum(
+                1
+                for node in nodes
+                if node.id in run.steps and run.steps[node.id].state in {"completed", "skipped"}
+            )
+            return self.tr("Stage {} · {}/{}").format(stage, done, len(nodes))
+        return self.tr("Stage {}").format(stage)
+
+    def _refresh_stage_heads(self):
+        for head, nodes in self.stage_heads:
+            head.setText(self._stage_text(head.property("stage"), nodes))
 
     def _fit(self):
         self.arrows.setGeometry(0, 0, self.canvas.width(), self.canvas.height())
@@ -374,6 +419,8 @@ class Board(QWidget):
         self._redraw()
 
     def clear(self):
+        for card in self.cards.values():
+            card.timer.stop()
         self.run = None
         self.signature = None
         self.cards = {}
@@ -396,19 +443,14 @@ class Board(QWidget):
             if card:
                 card.set_state(run.steps.get(node.id))
                 card.set_selected(node.id == self.selected)
-        for head, nodes in self.stage_heads:
-            done = sum(
-                1
-                for node in nodes
-                if node.id in run.steps and run.steps[node.id].state in {"completed", "skipped"}
-            )
-            text = f"阶段 {head.property('stage')} · {done}/{len(nodes)}"
-            head.setText(text)
+        self._refresh_stage_heads()
         QTimer.singleShot(0, self._redraw)
         self.empty.hide()
         self.scroll.show()
 
     def _build(self, run: Run):
+        for card in self.cards.values():
+            card.timer.stop()
         clear_layout(self.columns)
         self.cards = {}
         self.stage_heads = []
@@ -421,7 +463,7 @@ class Board(QWidget):
             box = QVBoxLayout(column)
             box.setContentsMargins(10, 10, 10, 12)
             box.setSpacing(10)
-            head = QLabel(f"阶段 {stage}")
+            head = QLabel()
             head.setProperty("stage", stage)
             head.setAlignment(Qt.AlignmentFlag.AlignLeft)
             head.setStyleSheet(
@@ -438,6 +480,7 @@ class Board(QWidget):
             self.columns.addWidget(column)
             self.stage_heads.append((head, list(layer)))
         self.columns.addStretch(1)
+        self._refresh_stage_heads()
         self.canvas.adjustSize()
 
     def _pick(self, node_id: str):

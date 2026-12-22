@@ -13,7 +13,7 @@ def test_node_card_menu_actions(app):
     card = NodeCard(node, 1)
     menu = card._build_menu()
     labels = [action.text() for action in menu.actions()]
-    assert labels == ["查看详情", "复制节点说明", "复制模型"]
+    assert labels == ["View details", "Copy node instructions", "Copy model"]
     menu.actions()[1].trigger()
     assert QApplication.clipboard().text() == node.instruction
     menu.actions()[2].trigger()

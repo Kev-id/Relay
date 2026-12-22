@@ -129,7 +129,7 @@ def test_pptx_text_and_unsafe_or_incomplete_office_input():
     assert "幻灯片内容" in extract("slides.pptx", package.getvalue())
     with pytest.raises(RelayError):
         extract("problem.docx", package.getvalue())
-    with pytest.raises(RelayError, match="加密或损坏"):
+    with pytest.raises(RelayError, match="encrypted or damaged"):
         extract("problem.docx", b"PK\x00")
     with pytest.raises(RelayError, match="docx"):
         extract("old.doc", b"unreadable")

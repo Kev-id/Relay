@@ -1,13 +1,11 @@
 """界面状态与用户自定义流程模板，保存在 .relay 目录，不进入版本库。"""
 
-import json
 import re
-import time
 from pathlib import Path
-from tempfile import mkstemp
 
 from . import ROOT
 from .core.blueprint import Blueprint
+from .storage.json_files import read_json, write_json
 
 
 def data_dir() -> Path:
@@ -17,33 +15,11 @@ def data_dir() -> Path:
 
 
 def _read(name: str, default):
-    path = data_dir() / name
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
+    return read_json(data_dir() / name, default)
 
 
 def _write(name: str, data) -> Path:
-    path = data_dir() / name
-    # 每次写入独立临时文件，避免界面与后台操作共用同名临时路径。
-    handle, name = mkstemp(dir=path.parent, suffix=".tmp")
-    temp = Path(name)
-    try:
-        with open(handle, "w", encoding="utf-8") as stream:
-            json.dump(data, stream, ensure_ascii=False, indent=2)
-        # Windows 上索引或扫描可能暂时占用目标，仍采用原子替换。
-        for retry in range(4):
-            try:
-                temp.replace(path)
-                break
-            except PermissionError as exc:
-                if retry == 3 or getattr(exc, "winerror", None) not in (5, 32):
-                    raise
-                time.sleep(0.01 * (2**retry))
-    finally:
-        temp.unlink(missing_ok=True)
-    return path
+    return write_json(data_dir() / name, data)
 
 
 def load_drafts() -> dict:
@@ -78,7 +54,8 @@ def save_state(state: dict):
     _write("ui.json", state)
 
 
-DEFAULT_PREFS = {"font_scale": 1.0, "line_height": 145}
+DEFAULT_PREFS = {"font_scale": 1.0, "line_height": 145, "language": "system"}
+LANGUAGE_CODES = ("system", "zh", "en")
 
 
 def load_bookmarks() -> list[dict]:
@@ -124,7 +101,7 @@ def save_prompts(entries: list[dict]):
 
 
 def load_prefs() -> dict:
-    """外观偏好，独立于 ui.json，可安全重置。"""
+    """外观与语言偏好，独立于 ui.json，可安全重置。"""
     prefs = _read("prefs.json", {})
     result = dict(DEFAULT_PREFS)
     if not isinstance(prefs, dict):
@@ -133,6 +110,8 @@ def load_prefs() -> dict:
         result["font_scale"] = float(prefs["font_scale"])
     if isinstance(prefs.get("line_height"), int) and 110 <= prefs["line_height"] <= 200:
         result["line_height"] = prefs["line_height"]
+    if prefs.get("language") in LANGUAGE_CODES:
+        result["language"] = prefs["language"]
     return result
 
 

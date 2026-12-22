@@ -7,7 +7,7 @@ if exist "%~dp0dist\.relay\tmp\" (
   set "TEMP=%~dp0dist\.relay\tmp"
   set "TMP=%~dp0dist\.relay\tmp"
 )
-set "RELAY_EXE=Relay-0.11.exe"
+set "RELAY_EXE=Relay-0.12.exe"
 set "RELAY_PATH=%~dp0dist\%RELAY_EXE%"
 if exist "%RELAY_PATH%" goto :launch
 set "RELAY_PATH=%~dp0%RELAY_EXE%"
