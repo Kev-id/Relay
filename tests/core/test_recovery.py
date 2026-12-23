@@ -23,7 +23,7 @@ class RecordingTeam:
     async def ask(self, target, system, user, **kwargs):
         body = json.loads(user)
         self.calls.append((target.model, body))
-        if target.model == "A" and not body["上游交付"]:
+        if target.model == "A" and not body["upstream"]:
             kwargs["usage"](17)
             raise RelayError("A failed")
         kwargs["usage"](10)
@@ -52,8 +52,8 @@ def test_review_can_continue_using_remaining_evidence(tmp_path):
         assert saved.tokens == 47
         assert saved.previous["idea_1"][0].error == "A failed"
         assert saved.steps["review_2"].state == "skipped"
-        assert set(team.calls[-1][1]["上游交付"]) == {"idea_2", "review_1"}
-        assert set(team.calls[-1][1]["已跳过的上游（无可用结果）"]) == {"idea_1", "review_2"}
+        assert set(team.calls[-1][1]["upstream"]) == {"idea_2", "review_1"}
+        assert set(team.calls[-1][1]["skipped_upstream"]) == {"idea_1", "review_2"}
         assert "未参与汇总的分支" in report_markdown(saved)
 
     asyncio.run(check())

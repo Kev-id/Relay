@@ -28,7 +28,7 @@ class RecordingProvider:
         self.folders.append(kwargs.get("folder"))
         if self.on_request:
             self.on_request()
-        if "多 Agent 流程总控" in system:
+        if "workflow planner" in system:
             return presets("mock", "mock")[0].model_dump_json()
         return '{"message":"需要保留旧格式吗？","plan":null}'
 
@@ -48,19 +48,19 @@ def test_chat_and_plan_receive_goal_followup_and_current_selection(runtime, tmp_
     run = runtime.session(str(root), Target(provider="mock"))
     runtime.attach_files(run.id, ["a.txt", "b.txt", "a.txt"])
     asyncio.run(runtime.consult(run.id, goal))
-    assert runtime.providers.requests[-1]["优先查阅的项目路径"] == ["a.txt", "b.txt"]
+    assert runtime.providers.requests[-1]["priority_paths"] == ["a.txt", "b.txt"]
     assert runtime.attach_files(run.id, ["b.txt"]) == ["b.txt"]
     plan = asyncio.run(runtime.plan(run.id, "保留旧格式"))
     assert plan.job.question == goal
     assert runtime.providers.folders == [root, root]
     payload = runtime.providers.requests[-1]
-    assert payload["最初目标"] == goal
-    assert [line["text"] for line in payload["最近对话"]] == [
+    assert payload["initial_goal"] == goal
+    assert [line["text"] for line in payload["recent_messages"]] == [
         goal,
         "需要保留旧格式吗？",
         "保留旧格式",
     ]
-    assert payload["优先查阅的项目路径"] == ["b.txt"]
+    assert payload["priority_paths"] == ["b.txt"]
     assert "alpha" not in str(payload) and "beta" not in str(payload)
     assert runtime.attach_files(run.id, []) == []
     runtime.attach_files(run.id, ["b.txt"])

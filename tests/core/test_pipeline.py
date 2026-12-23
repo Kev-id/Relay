@@ -92,7 +92,7 @@ def test_native_confirmation_does_not_spend_controller_calls(tmp_path):
     calls = []
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             calls.append("总控")
             return '{"message":"已收到","actions":[]}'
         calls.append("执行")
@@ -184,13 +184,13 @@ def test_parallel_gate_and_revision(tmp_path):
         )
         run = await settle(runtime, run)
         assert set(run.steps) == {"a", "b", "c"} and run.status == "waiting"
-        assert list(calls[2]["上游交付"]) == ["b"]
+        assert list(calls[2]["upstream"]) == ["b"]
         run = await settle(runtime, await runtime.change(run, "revise", "修订", "a"))
-        assert len(calls) == 4 and calls[-1]["用户补充"] == "修订"
+        assert len(calls) == 4 and calls[-1]["user_notes"] == "修订"
         assert run.previous["a"][0].text == "yes"
         run = await settle(runtime, await runtime.change(run, "approve", node="a"))
         assert run.status == "completed" and run.steps["e"].state == "skipped"
-        assert set(calls[-1]["上游交付"]) == {"a", "b"}
+        assert set(calls[-1]["upstream"]) == {"a", "b"}
         run = await settle(runtime, await runtime.change(run, "revise", "再问", "b"))
         assert len(calls) == 8 and "a" not in run.notes["b"]
 
@@ -204,9 +204,9 @@ def test_question_answer_and_retry(tmp_path):
         attempts.append(1)
         if len(attempts) == 1:
             raise RelayError("error")
-        if not ctx["用户补充"]:
+        if not ctx["user_notes"]:
             return '{"question":"需要什么颜色？"}'
-        return ctx["用户补充"]
+        return ctx["user_notes"]
 
     async def check():
         runtime = Runtime(Store(tmp_path / "db"), Agent(reply))
@@ -254,7 +254,7 @@ def test_native_read_uses_real_cwd_and_does_not_inject_contents(tmp_path):
     def reply(system, ctx, opts):
         assert opts["folder"] == root and not opts["writable"]
         assert "private rules" not in str(ctx) and "项目清单" not in ctx
-        assert ctx["优先查阅的项目路径"] == ["large.bin"]
+        assert ctx["priority_paths"] == ["large.bin"]
         seen.append(ctx)
         return '{"read":["AGENTS.md"]}'
 
@@ -529,7 +529,7 @@ def test_supervisor_spawns_followup(tmp_path, monkeypatch):
     contexts = []
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             contexts.append(ctx)
             if len(contexts) == 1:
                 return json.dumps(
@@ -571,8 +571,8 @@ def test_supervisor_spawns_followup(tmp_path, monkeypatch):
     assert run.spawned == ["s1"] and run.wakes == 2
     assert run.chat[0].role == "controller"
     assert "新增节点「复核」" in run.chat[0].actions
-    assert contexts[0]["节点"][0]["report"]["summary"] == "done"
-    assert "text" not in contexts[0]["节点"][0]
+    assert contexts[0]["nodes"][0]["report"]["summary"] == "done"
+    assert "text" not in contexts[0]["nodes"][0]
 
 
 def test_user_message_after_completion_spawns_revision(tmp_path, monkeypatch):
@@ -580,7 +580,7 @@ def test_user_message_after_completion_spawns_revision(tmp_path, monkeypatch):
     contexts = []
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             contexts.append(ctx)
             if len(contexts) == 2:
                 return json.dumps(
@@ -624,14 +624,14 @@ def test_user_message_after_completion_spawns_revision(tmp_path, monkeypatch):
     assert "s1" in run.steps and run.steps["s1"].state == "completed"
     assert run.wakes == 3
     assert any(line.role == "user" for line in run.chat)
-    assert contexts[1]["事件"] == ["用户消息 ×1"]
+    assert contexts[1]["events"] == ["User messages ×1"]
 
 
 def test_supervisor_closes_waiting_node(tmp_path, monkeypatch):
     monkeypatch.setattr("relay.core.pipeline.supervisor.unavailable", lambda backend: "")
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             return json.dumps(
                 {
                     "message": "这个确认点不再需要了。",
@@ -665,8 +665,8 @@ def test_supervisor_revises_failed_node(tmp_path, monkeypatch):
     attempts = {"node": 0}
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
-            if ctx["节点"][0]["state"] == "failed":
+        if "run supervisor" in system:
+            if ctx["nodes"][0]["state"] == "failed":
                 return json.dumps(
                     {
                         "message": "让节点修正后重试。",
@@ -703,7 +703,7 @@ def test_supervisor_revises_failed_node(tmp_path, monkeypatch):
     assert run.status == "completed", run.error
     assert run.previous["a"][0].state == "failed"
     assert run.steps["a"].text == "fixed"
-    assert "总控要求：消掉未定义变量" in run.notes["a"]
+    assert "Supervisor request: 消掉未定义变量" in run.notes["a"]
     assert run.wakes == 2
 
 
@@ -721,7 +721,7 @@ def test_supervisor_ignores_invalid_action(tmp_path, monkeypatch):
     monkeypatch.setattr("relay.core.pipeline.supervisor.unavailable", lambda backend: "")
 
     def reply(system, ctx, opts):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             return json.dumps(
                 {
                     "message": "想加一个节点。",
@@ -887,7 +887,7 @@ class Batched:
         return self.backends["mock"]
 
     async def ask(self, target, system, user, **kwargs):
-        if "运行总控" in system:
+        if "run supervisor" in system:
             self.controllers += 1
             return json.dumps({"message": "ok", "actions": []})
         await self.barrier.wait()
@@ -922,7 +922,7 @@ def test_direct_upstream_is_not_truncated(tmp_path):
 
     def reply(system, ctx, opts):
         if "[b]" in system:
-            seen["output"] = ctx["上游交付"]["a"]["output"]
+            seen["output"] = ctx["upstream"]["a"]["output"]
             return "ok"
         return long_text
 
@@ -1021,3 +1021,37 @@ def test_selected_agent_only_fills_unspecified_model_choices():
         graph.nodes[1].target.model == "other/model" and graph.nodes[1].target.reasoning == ""
     )
     assert graph.nodes[2].target.model == ""
+
+
+def test_orchestration_prompts_match_user_language(monkeypatch):
+    from relay.core.drafts import CONSULT
+    from relay.core.pipeline import prompts as pipeline_prompts
+
+    monkeypatch.setattr("relay.core.pipeline.planner.unavailable", lambda backend: "")
+    for prompt in (
+        CONSULT,
+        pipeline_prompts.INSTRUCTIONS,
+        pipeline_prompts.READ,
+        pipeline_prompts.NATIVE,
+        pipeline_prompts.SUPERVISOR,
+    ):
+        assert "user's language" in prompt
+        assert "JSON keys" in prompt
+        assert "enum values" in prompt
+
+    captured = []
+
+    def capture(system, ctx, opts):
+        captured.append(system)
+        return Blueprint(name="flow", nodes=[node("a")]).model_dump_json()
+
+    async def check():
+        coder = Agent(capture)
+        coder.backends = {"mock": Backend(kind="codex", label="Codex")}
+        await plan_graph(coder, Target(provider="mock"), "{}")
+
+    asyncio.run(check())
+    assert len(captured) == 1
+    assert "workflow planner" in captured[0]
+    assert "user's language" in captured[0]
+    assert "JSON keys" in captured[0]
