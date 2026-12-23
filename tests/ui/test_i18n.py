@@ -230,13 +230,11 @@ def test_switch_during_a_reply_keeps_the_active_turn_and_queue(window, app, tmp_
 
 
 def test_diagnostics_are_localized_only_for_display(app):
+    from PySide6.QtCore import QCoreApplication
+
     from relay.application.bridge import message
-    from relay.application.diagnostics import MESSAGES
     from relay.errors import Fault, RelayError
 
-    assert set(MESSAGES) == set(Fault)
-    for fault, template in MESSAGES.items():
-        assert template.count("{}") == fault.value.count("{}")
     name = "题目 {01}.docx"
     error = RelayError(Fault.MISSING_FILE, name)
     raw = RelayError("external CLI text · 原始信息")
@@ -245,7 +243,11 @@ def test_diagnostics_are_localized_only_for_display(app):
             i18n.activate(app, language)
             assert message(error) == f"{prefix} · {name}"
             assert message(raw) == str(raw)
-            assert str(error) == f"附件不存在 · {name}"
+            assert str(error) == f"Attachment not found · {name}"
+        i18n.activate(app, "zh")
+        for fault in Fault:
+            translated = QCoreApplication.translate("RelayError", fault.value)
+            assert translated != fault.value, fault
     finally:
         i18n.activate(app, "en")
 

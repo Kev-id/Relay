@@ -28,6 +28,10 @@ if unexpected:
 @pytest.mark.parametrize(
     ("module", "forbidden"),
     [
+        (
+            "relay.errors",
+            ["relay.application", "relay.core", "relay.storage", "relay.providers"],
+        ),
         ("relay.application.outbox", ["relay.storage", "relay.core.runtime", "sqlite3"]),
         ("relay.application.selection", ["relay.storage", "relay.core.runtime", "sqlite3"]),
         ("relay.core", ["relay.application", "relay.storage", "sqlite3"]),

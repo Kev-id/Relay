@@ -339,7 +339,7 @@ def test_supervision_controls_and_progress(tmp_path, policy, limit, count):
             run = await settle(rt, await rt.message(run.id, "请总结"))
             assert run.wakes == 1 and run.pending_user == 0
         if limit == 1:
-            with pytest.raises(RelayError, match="上限"):
+            with pytest.raises(RelayError, match="wake limit"):
                 await rt.message(run.id, "再发一次")
 
     asyncio.run(main())

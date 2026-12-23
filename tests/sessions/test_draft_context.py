@@ -74,13 +74,13 @@ def test_stale_selection_cannot_cross_projects_or_replace_model(runtime, tmp_pat
         target=Target(provider="mock", model="changed"),
         files=("gone.txt",),
     )
-    with pytest.raises(RelayError, match="附件不存在"):
+    with pytest.raises(RelayError, match="Attachment not found"):
         runtime.configure(run.id, selection)
     assert runtime.store.get(run.id).job.controller.model == ""
     new = tmp_path / "other"
     new.mkdir()
     runtime.bind_workspace(run.id, str(new))
-    with pytest.raises(RelayError, match="工作区已改变"):
+    with pytest.raises(RelayError, match="Workspace changed"):
         runtime.configure(run.id, selection)
     assert not runtime.store.get(run.id).job.files
 
@@ -88,11 +88,11 @@ def test_stale_selection_cannot_cross_projects_or_replace_model(runtime, tmp_pat
 def test_delayed_reply_cannot_overwrite_newer_draft(runtime):
     run = runtime.session(controller=Target(provider="mock"))
     runtime.providers.on_request = lambda: runtime.edit_plan(run.id, presets("mock", "mock")[1])
-    with pytest.raises(RelayError, match="已被修改"):
+    with pytest.raises(RelayError, match="Session changed or deleted"):
         asyncio.run(runtime.consult(run.id, "需求"))
     assert runtime.store.get(run.id).job.flow.name == "并行研讨"
     runtime.providers.on_request = lambda: runtime.store.delete(run.id)
-    with pytest.raises(RelayError, match="已被修改"):
+    with pytest.raises(RelayError, match="Session changed or deleted"):
         asyncio.run(runtime.plan(run.id, "后续"))
     assert runtime.store.get(run.id) is None
 
@@ -130,7 +130,7 @@ def test_template_takes_typed_goal_and_supplement(runtime, tmp_path, monkeypatch
 def test_soft_delete_invalidates_inflight_response(runtime, action):
     run = runtime.session(controller=Target(provider="mock"))
     runtime.providers.on_request = lambda: runtime.store.organize(run.id, deleted=True)
-    with pytest.raises(RelayError, match="已被修改或删除"):
+    with pytest.raises(RelayError, match="Session changed or deleted"):
         asyncio.run(getattr(runtime, action)(run.id, "检查清单"))
     assert runtime.store.trashed(run.id)
     saved = runtime.store.get(run.id)
@@ -152,7 +152,7 @@ def test_prepared_run_is_only_saved_on_launch(runtime, read_only_flow):
     assert runtime.store.get(run.id).job.template == "draft"
     assert not runtime.active
     runtime.store.organize(run.id, deleted=True)
-    with pytest.raises(RelayError, match="已删除"):
+    with pytest.raises(RelayError, match="deleted"):
         runtime.begin(run.id, "禁止启动")
 
 

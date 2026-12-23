@@ -276,17 +276,17 @@
 <context>
     <name>Board</name>
     <message>
-        <location filename="../../ui/board/view.py" line="399"/>
+        <location filename="../../ui/board/view.py" line="396"/>
         <source>No workflow yet</source>
         <translation>暂无工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="410"/>
+        <location filename="../../ui/board/view.py" line="409"/>
         <source>Stage {} · {}/{}</source>
         <translation>阶段 {} · {}/{}</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="411"/>
+        <location filename="../../ui/board/view.py" line="410"/>
         <source>Stage {}</source>
         <translation>阶段 {}</translation>
     </message>
@@ -2365,52 +2365,52 @@ Ctrl+Shift+E 选择交付内容 · Ctrl+E 导出完整记录
 <context>
     <name>NodeCard</name>
     <message>
-        <location filename="../../ui/board/view.py" line="123"/>
+        <location filename="../../ui/board/view.py" line="120"/>
         <source>Depends on </source>
         <translation>依赖 </translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="131"/>
+        <location filename="../../ui/board/view.py" line="128"/>
         <source>New</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="148"/>
+        <location filename="../../ui/board/view.py" line="145"/>
         <source>View details</source>
         <translation>查看详情</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="151"/>
+        <location filename="../../ui/board/view.py" line="148"/>
         <source>Copy node instructions</source>
         <translation>复制节点指令</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="155"/>
+        <location filename="../../ui/board/view.py" line="152"/>
         <source>Copy model</source>
         <translation>复制模型</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="234"/>
+        <location filename="../../ui/board/view.py" line="231"/>
         <source>Working…</source>
         <translation>处理中…</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="239"/>
+        <location filename="../../ui/board/view.py" line="236"/>
         <source>Waiting for your approval</source>
         <translation>等待你授权</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="241"/>
+        <location filename="../../ui/board/view.py" line="238"/>
         <source>Waiting for your answer</source>
         <translation>等待你回答</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="244"/>
+        <location filename="../../ui/board/view.py" line="241"/>
         <source>Node failed</source>
         <translation>节点失败</translation>
     </message>
     <message>
-        <location filename="../../ui/board/view.py" line="249"/>
+        <location filename="../../ui/board/view.py" line="246"/>
         <source>{} file change(s)</source>
         <translation>{} 个文件变更</translation>
     </message>
@@ -3244,207 +3244,207 @@ Write a prompt you reuse in the input box, then click &quot;Save current input&q
 <context>
     <name>RelayError</name>
     <message>
-        <location filename="../../application/diagnostics.py" line="10"/>
+        <location filename="../../errors.py" line="17"/>
         <source>{} has used up its quota. Wait for a reset or switch models.</source>
         <translation>{} 可用额度已耗尽，请等待额度恢复或换模型重试</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="14"/>
+        <location filename="../../errors.py" line="21"/>
         <source>Agent “{}” was not found. Select a CLI again. Older API models can be accessed through OpenCode.</source>
         <translation>找不到 Agent「{}」，请在模型列表重新选择 CLI。旧 API 模型可通过 OpenCode 接入</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="15"/>
+        <location filename="../../errors.py" line="22"/>
         <source>Could not find the {} executable</source>
         <translation>找不到 {}</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="16"/>
+        <location filename="../../errors.py" line="23"/>
         <source>Bind a project before executing</source>
         <translation>执行前请先绑定项目</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="19"/>
+        <location filename="../../errors.py" line="26"/>
         <source>Project folder unavailable. Choose another workspace.</source>
         <translation>项目目录不可用，请重新选择工作区</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="20"/>
+        <location filename="../../errors.py" line="27"/>
         <source>{} timed out. This step was stopped.</source>
         <translation>{} 响应超时，已停止此步</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="23"/>
+        <location filename="../../errors.py" line="30"/>
         <source>Unexpected output from {}. Check the CLI version.</source>
         <translation>{} 的输出格式异常，请检查 CLI 版本</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="24"/>
+        <location filename="../../errors.py" line="31"/>
         <source>The model returned no usable text</source>
         <translation>模型没有返回有效文本</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="27"/>
+        <location filename="../../errors.py" line="34"/>
         <source>The response exceeds 120,000 characters. Narrow the task.</source>
         <translation>单次返回超过 12 万字符，请缩小任务范围</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="30"/>
+        <location filename="../../errors.py" line="37"/>
         <source>Gemini CLI returned an error. Check sign-in and permissions.</source>
         <translation>Gemini CLI 返回错误，请检查登录和权限</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="31"/>
+        <location filename="../../errors.py" line="38"/>
         <source>Unsupported CLI agent</source>
         <translation>不支持的 CLI Agent</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="34"/>
+        <location filename="../../errors.py" line="41"/>
         <source>{} exited with code {}. Check sign-in, permissions and CLI version.</source>
         <translation>{} 退出码 {}，请检查登录、权限和 CLI 版本</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="35"/>
+        <location filename="../../errors.py" line="42"/>
         <source>Select up to 32 attachments</source>
         <translation>最多选择 32 个附件</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="36"/>
+        <location filename="../../errors.py" line="43"/>
         <source>Bind a workspace first</source>
         <translation>请先绑定工作区</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="37"/>
+        <location filename="../../errors.py" line="44"/>
         <source>Attachment not found · {}</source>
         <translation>附件不存在 · {}</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="41"/>
+        <location filename="../../errors.py" line="48"/>
         <source>Workspace changed. Withdraw the message and check its attachments before resending.</source>
         <translation>工作区已改变，请撤回并检查附件后再发送</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="44"/>
+        <location filename="../../errors.py" line="51"/>
         <source>Workspace folder missing or inaccessible</source>
         <translation>工作区文件夹不存在或不可访问</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="47"/>
+        <location filename="../../errors.py" line="52"/>
         <source>Use at most {} nodes. Simplify the workflow.</source>
         <translation>节点不能超过 {} 个，请精简流程</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="48"/>
+        <location filename="../../errors.py" line="53"/>
         <source>No session to reuse</source>
         <translation>没有可复用的会话</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="51"/>
+        <location filename="../../errors.py" line="56"/>
         <source>Session missing. It may have been deleted.</source>
         <translation>找不到这个会话，可能已被删除</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="54"/>
+        <location filename="../../errors.py" line="59"/>
         <source>Free collaboration and deleted sessions cannot be edited as workflows</source>
         <translation>自由协作或已删除的会话不能作为普通工作流编辑</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="57"/>
+        <location filename="../../errors.py" line="62"/>
         <source>The session has started. Ask the lead agent to adjust the plan.</source>
         <translation>这个会话已经开始运行，计划不能直接改；可以跟总控说</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="60"/>
+        <location filename="../../errors.py" line="65"/>
         <source>Some nodes have started. Direct editing is no longer available.</source>
         <translation>已经有节点开始运行，计划不能再直接改</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="61"/>
+        <location filename="../../errors.py" line="66"/>
         <source>This session has already started</source>
         <translation>这个会话已经开始运行</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="64"/>
+        <location filename="../../errors.py" line="69"/>
         <source>Cannot launch a workflow in free collaboration or a deleted session</source>
         <translation>自由协作或已删除的会话不能启动方案工作流</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="65"/>
+        <location filename="../../errors.py" line="70"/>
         <source>Generate or select a plan before running</source>
         <translation>先生成或选择一个计划，再开始运行</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="66"/>
+        <location filename="../../errors.py" line="71"/>
         <source>Bind a workspace before running</source>
         <translation>先绑定工作区，再开始运行</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="67"/>
+        <location filename="../../errors.py" line="72"/>
         <source>Choose a lead agent to generate a plan</source>
         <translation>这个会话没有配置总控，不能生成计划</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="70"/>
+        <location filename="../../errors.py" line="75"/>
         <source>Session changed or deleted. The earlier reply was discarded.</source>
         <translation>会话已被修改或删除，未用较早的回复覆盖它</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="71"/>
+        <location filename="../../errors.py" line="76"/>
         <source>Choose a lead agent to chat</source>
         <translation>这个会话没有配置总控，不能对话</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="72"/>
+        <location filename="../../errors.py" line="77"/>
         <source>The task is already running</source>
         <translation>任务正在运行</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="75"/>
+        <location filename="../../errors.py" line="80"/>
         <source>Three tasks are running. Wait for one to finish.</source>
         <translation>已有 3 个运行中的任务，请等待其中一个结束</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="78"/>
+        <location filename="../../errors.py" line="83"/>
         <source>A task is running in this project. Stop it or wait for it to finish.</source>
         <translation>这个项目已有运行中的任务，请等待它结束或先停止</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="81"/>
+        <location filename="../../errors.py" line="86"/>
         <source>The previous lead agent reply is still in progress</source>
         <translation>上一条总控回复尚未结束</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="84"/>
+        <location filename="../../errors.py" line="87"/>
         <source>Run missing. It may have been deleted.</source>
         <translation>找不到这次运行，可能已被删除</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="87"/>
+        <location filename="../../errors.py" line="90"/>
         <source>Start a new task to chat. Legacy tasks do not support chat.</source>
         <translation>旧版任务不支持对话，请新建任务</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="90"/>
+        <location filename="../../errors.py" line="93"/>
         <source>This run has no lead agent. Choose one when starting a new task.</source>
         <translation>这次运行没有配置总控，不能对话；请在新建任务时选择总控模型</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="93"/>
+        <location filename="../../errors.py" line="96"/>
         <source>Lead agent wake limit of {} reached. Start a new task to continue.</source>
         <translation>总控唤醒已达 {} 次上限，请新建任务继续</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="94"/>
+        <location filename="../../errors.py" line="97"/>
         <source>Enter 1 to 8,000 characters</source>
         <translation>请输入 1 到 8000 个字符</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="97"/>
+        <location filename="../../errors.py" line="100"/>
         <source>Messages cannot be sent in the current state</source>
         <translation>当前状态不能发送消息</translation>
     </message>
     <message>
-        <location filename="../../application/diagnostics.py" line="100"/>
+        <location filename="../../errors.py" line="105"/>
         <source>Switch models only for a failed or stopped workflow</source>
         <translation>只能为失败或已停止的工作流更换模型</translation>
     </message>

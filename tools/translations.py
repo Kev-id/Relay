@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TS_FILE = ROOT / "relay" / "i18n" / "translations" / "relay_zh_CN.ts"
 SOURCES = (
+    "relay/errors.py",
     "relay/i18n",
     "relay/ui",
     "relay/application",
