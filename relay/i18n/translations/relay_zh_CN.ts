@@ -375,6 +375,207 @@
     </message>
 </context>
 <context>
+    <name>ChangesView</name>
+    <message>
+        <location filename="../../ui/changes/view.py" line="429"/>
+        <location filename="../../ui/changes/view.py" line="443"/>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="430"/>
+        <source>Refresh workspace changes (F5)</source>
+        <translation>刷新工作区变更 (F5)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="431"/>
+        <source>No uncommitted changes</source>
+        <translation>当前没有未提交的修改</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="432"/>
+        <source>No agent branches in this session</source>
+        <translation>当前会话没有代理分支</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="433"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="434"/>
+        <source>Open file in editor</source>
+        <translation>在编辑器中打开文件</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="435"/>
+        <source>Revert file</source>
+        <translation>还原文件</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="436"/>
+        <source>Restore this file to its pre-run state</source>
+        <translation>将此文件恢复到运行前的状态</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="437"/>
+        <source>Re-review</source>
+        <translation>重新评审</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="438"/>
+        <source>Pause</source>
+        <translation>暂停</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="439"/>
+        <source>Shelve</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="440"/>
+        <source>Agent Activity</source>
+        <translation>成员活动</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="441"/>
+        <source>Approved</source>
+        <translation>已通过</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="442"/>
+        <source>Choose workspace…</source>
+        <translation>选择工作区…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="489"/>
+        <source>Inspecting workspace…</source>
+        <translation>正在检查工作区…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="537"/>
+        <source>No preview available for this file</source>
+        <translation>该文件暂无可预览内容</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="557"/>
+        <source>Changes</source>
+        <translation>变更</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="558"/>
+        <location filename="../../ui/changes/view.py" line="563"/>
+        <location filename="../../ui/changes/view.py" line="580"/>
+        <source>No workspace</source>
+        <translation>未绑定工作区</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="567"/>
+        <source>Detached HEAD</source>
+        <translation>游离 HEAD</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="575"/>
+        <source>{} working · {} agent branch(es)</source>
+        <translation>{} 处工作区变更 · {} 个代理分支</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="578"/>
+        <source>Working tree clean</source>
+        <translation>工作区干净</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="584"/>
+        <source>Git unavailable</source>
+        <translation>未检测到 Git</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="588"/>
+        <source>Plain folder</source>
+        <translation>普通文件夹</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="592"/>
+        <source>{} recent file(s)</source>
+        <translation>{} 个近期文件</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="602"/>
+        <source>Working tree ({})</source>
+        <translation>工作区变更 ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="603"/>
+        <source>Agent branches ({})</source>
+        <translation>代理分支 / 工作树 ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="604"/>
+        <source>Recent session files ({})</source>
+        <translation>本次会话文件 ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="619"/>
+        <source>Bind a workspace to inspect changes</source>
+        <translation>绑定工作区以查看变更</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="625"/>
+        <source>Choose a local folder to view file outputs, or bind a Git repository to unlock isolated agent worktrees, branch tracking, and inline diff review.</source>
+        <translation>选择本地文件夹可查看生成的文件，绑定 Git 仓库还可解锁独立代理工作树、分支追踪与内联差异审阅。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="627"/>
+        <source>Git was not detected on this machine</source>
+        <translation>当前设备未检测到 Git</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="634"/>
+        <source>Install Git to enable working-tree status, agent worktree isolation, and inline commit diffs. Direct file outputs from this session remain listed below.</source>
+        <translation>安装 Git 后可启用工作区状态、代理工作树隔离与内联提交差异预览。本次会话直接写入的文件仍会列在下方。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="636"/>
+        <source>This folder is not a Git repository</source>
+        <translation>该文件夹尚不是 Git 仓库</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="643"/>
+        <source>Initialize Git in this folder or switch to a Git repository to unlock worktree isolation, per-branch reviews, and inline diffs. Recent files written in this session appear below.</source>
+        <translation>在此文件夹初始化 Git 或切换到 Git 仓库，即可解锁工作树隔离、按分支评审与内联差异预览。本次会话写入的文件会显示在下方。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="647"/>
+        <source>Loading diff…</source>
+        <translation>正在加载差异…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="651"/>
+        <source>Select a modified file or agent branch to preview its diff.</source>
+        <translation>选择修改的文件或代理分支以预览差异。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="829"/>
+        <source>This agent branch has no commit yet.</source>
+        <translation>该代理分支尚未产生提交。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="844"/>
+        <source>Loading preview…</source>
+        <translation>正在加载预览…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="863"/>
+        <source>Approve rework</source>
+        <translation>批准返工</translation>
+    </message>
+    <message>
+        <location filename="../../ui/changes/view.py" line="864"/>
+        <source>Resume</source>
+        <translation>继续</translation>
+    </message>
+</context>
+<context>
     <name>CliRow</name>
     <message>
         <location filename="../../ui/session/team.py" line="95"/>
@@ -1615,12 +1816,12 @@ Select text in a reply and choose &quot;Save to inbox&quot;, or hover a reply an
         <translation>新建会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="193"/>
+        <location filename="../../ui/shell/palette_actions.py" line="201"/>
         <source>Quick commands</source>
         <translation>快捷命令</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="198"/>
+        <location filename="../../ui/shell/palette_actions.py" line="206"/>
         <source>Command palette</source>
         <translation>命令面板</translation>
     </message>
@@ -1640,32 +1841,32 @@ Select text in a reply and choose &quot;Save to inbox&quot;, or hover a reply an
         <translation>定位输入框</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="203"/>
+        <location filename="../../ui/shell/palette_actions.py" line="211"/>
         <source>Collaborative review</source>
         <translation>联合评审</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="208"/>
+        <location filename="../../ui/shell/palette_actions.py" line="216"/>
         <source>Template library</source>
         <translation>工作流模板</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="145"/>
+        <location filename="../../ui/shell/palette_actions.py" line="153"/>
         <source>Compare results…</source>
         <translation>结果对照与报告…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="185"/>
+        <location filename="../../ui/shell/palette_actions.py" line="193"/>
         <source>Quit</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="213"/>
+        <location filename="../../ui/shell/palette_actions.py" line="221"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="218"/>
+        <location filename="../../ui/shell/palette_actions.py" line="226"/>
         <source>Workflows</source>
         <translation>工作流</translation>
     </message>
@@ -1675,7 +1876,7 @@ Select text in a reply and choose &quot;Save to inbox&quot;, or hover a reply an
         <translation>对话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="223"/>
+        <location filename="../../ui/shell/palette_actions.py" line="231"/>
         <source>Session list</source>
         <translation>会话列表</translation>
     </message>
@@ -1685,93 +1886,98 @@ Select text in a reply and choose &quot;Save to inbox&quot;, or hover a reply an
         <translation>搜索会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="228"/>
+        <location filename="../../ui/shell/palette_actions.py" line="236"/>
         <source>Workspace files</source>
         <translation>工作区文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="177"/>
+        <location filename="../../ui/shell/palette_actions.py" line="185"/>
         <source>Help</source>
         <translation>使用说明</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="155"/>
+        <location filename="../../ui/shell/palette_actions.py" line="145"/>
+        <source>Changes</source>
+        <translation>变更</translation>
+    </message>
+    <message>
+        <location filename="../../ui/shell/palette_actions.py" line="163"/>
         <source>Next pending item</source>
         <translation>下一项待处理</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="233"/>
+        <location filename="../../ui/shell/palette_actions.py" line="241"/>
         <source>Select deliverables…</source>
         <translation>选择交付内容…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="241"/>
+        <location filename="../../ui/shell/palette_actions.py" line="249"/>
         <source>Export full record…</source>
         <translation>导出完整记录…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="249"/>
+        <location filename="../../ui/shell/palette_actions.py" line="257"/>
         <source>Undo run</source>
         <translation>撤销运行</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="259"/>
+        <location filename="../../ui/shell/palette_actions.py" line="267"/>
         <source>Restore checkpoint</source>
         <translation>还原检查点</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="327"/>
+        <location filename="../../ui/shell/main_window.py" line="347"/>
         <source>Refreshed</source>
         <translation>已刷新</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="352"/>
-        <location filename="../../ui/shell/main_window.py" line="431"/>
+        <location filename="../../ui/shell/main_window.py" line="372"/>
+        <location filename="../../ui/shell/main_window.py" line="452"/>
         <source>Failed to read the session · {}</source>
         <translation>读取会话失败 · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="467"/>
+        <location filename="../../ui/shell/main_window.py" line="488"/>
         <source>Project unavailable · {}</source>
         <translation>项目不可用 · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="591"/>
+        <location filename="../../ui/shell/main_window.py" line="632"/>
         <source>Bookmark failed</source>
         <translation>收藏失败</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="604"/>
+        <location filename="../../ui/shell/main_window.py" line="645"/>
         <source>Inspiration inbox</source>
         <translation>灵感收集箱</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="617"/>
+        <location filename="../../ui/shell/main_window.py" line="658"/>
         <source>Duplicate as new draft</source>
         <translation>复制为新草稿</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="620"/>
+        <location filename="../../ui/shell/main_window.py" line="661"/>
         <source>Restore previous plan</source>
         <translation>恢复以前的方案</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="624"/>
+        <location filename="../../ui/shell/main_window.py" line="665"/>
         <source>v{} · {}</source>
         <translation>v{} · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="636"/>
+        <location filename="../../ui/shell/main_window.py" line="677"/>
         <source>Show in Explorer</source>
         <translation>在资源管理器中显示</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="642"/>
+        <location filename="../../ui/shell/main_window.py" line="683"/>
         <source>Delete session…</source>
         <translation>删除会话…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="686"/>
+        <location filename="../../ui/shell/main_window.py" line="727"/>
         <source>Pick CLI agents and a workspace. Press Enter to chat, or generate a plan directly.
 After binding a workspace, agents can read the project on their own. Attached files mark preferred paths.
 Review the plan and click &quot;Run workflow&quot;. Progress and pending confirmations appear in the conversation.
@@ -1816,12 +2022,12 @@ Ctrl+Shift+E 选择交付内容 · Ctrl+E 导出完整记录
 数据目录&#x3000;{}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="693"/>
+        <location filename="../../ui/shell/main_window.py" line="734"/>
         <source>A task is still running</source>
         <translation>任务仍在运行</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/main_window.py" line="694"/>
+        <location filename="../../ui/shell/main_window.py" line="735"/>
         <source>Closing the window stops the task. Close anyway?</source>
         <translation>关闭窗口会停止任务，确定关闭？</translation>
     </message>
@@ -2977,32 +3183,37 @@ It may modify files, use native tools or run commands; actual permissions are de
         <translation>对话视图</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="148"/>
+        <location filename="../../ui/shell/palette_actions.py" line="147"/>
+        <source>Changes / Worktrees</source>
+        <translation>变更 / 工作树</translation>
+    </message>
+    <message>
+        <location filename="../../ui/shell/palette_actions.py" line="156"/>
         <source>Compare results</source>
         <translation>结果对照与报告</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="158"/>
+        <location filename="../../ui/shell/palette_actions.py" line="166"/>
         <source>Next pending item</source>
         <translation>下一项待处理</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="165"/>
+        <location filename="../../ui/shell/palette_actions.py" line="173"/>
         <source>Local Agents</source>
         <translation>本机 Agent</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="171"/>
+        <location filename="../../ui/shell/palette_actions.py" line="179"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="179"/>
+        <location filename="../../ui/shell/palette_actions.py" line="187"/>
         <source>Help</source>
         <translation>使用说明</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="187"/>
+        <location filename="../../ui/shell/palette_actions.py" line="195"/>
         <source>Quit Relay</source>
         <translation>退出 Relay</translation>
     </message>
@@ -4100,72 +4311,77 @@ Write a prompt you reuse in the input box, then click &quot;Save current input&q
 <context>
     <name>SessionActions</name>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="313"/>
+        <location filename="../../ui/shell/palette_actions.py" line="321"/>
         <source>Generate a plan</source>
         <translation>生成工作流方案</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="319"/>
+        <location filename="../../ui/shell/palette_actions.py" line="327"/>
         <source>Collaborative review</source>
         <translation>联合评审</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="325"/>
+        <location filename="../../ui/shell/palette_actions.py" line="333"/>
         <source>Switch model</source>
         <translation>切换模型</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="331"/>
+        <location filename="../../ui/shell/palette_actions.py" line="339"/>
         <source>Add project files</source>
         <translation>添加项目文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="337"/>
+        <location filename="../../ui/shell/palette_actions.py" line="345"/>
         <source>Choose workspace</source>
         <translation>选择工作区</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="343"/>
+        <location filename="../../ui/shell/palette_actions.py" line="351"/>
         <source>Search and manage templates</source>
         <translation>搜索和管理模板</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="355"/>
+        <location filename="../../ui/shell/palette_actions.py" line="363"/>
         <source>Assign task</source>
         <translation>任务指派</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="364"/>
+        <location filename="../../ui/shell/palette_actions.py" line="372"/>
         <source>Agent Activity</source>
         <translation>CLI 状态板</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="373"/>
+        <location filename="../../ui/shell/palette_actions.py" line="381"/>
         <source>Find in conversation</source>
         <translation>查找当前对话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="382"/>
+        <location filename="../../ui/shell/palette_actions.py" line="390"/>
         <source>View workflow</source>
         <translation>查看工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="391"/>
+        <location filename="../../ui/shell/palette_actions.py" line="399"/>
         <source>Compare results</source>
         <translation>查看结果对照</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="400"/>
+        <location filename="../../ui/shell/palette_actions.py" line="408"/>
+        <source>View changes and worktrees</source>
+        <translation>查看变更与工作树</translation>
+    </message>
+    <message>
+        <location filename="../../ui/shell/palette_actions.py" line="414"/>
         <source>New chat</source>
         <translation>新建会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="406"/>
+        <location filename="../../ui/shell/palette_actions.py" line="420"/>
         <source>Search session history</source>
         <translation>搜索历史会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/palette_actions.py" line="412"/>
+        <location filename="../../ui/shell/palette_actions.py" line="426"/>
         <source>Open settings</source>
         <translation>打开偏好设置</translation>
     </message>
@@ -4253,101 +4469,112 @@ Write a prompt you reuse in the input box, then click &quot;Save current input&q
 <context>
     <name>SessionView</name>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="103"/>
-        <location filename="../../ui/shell/session_view.py" line="128"/>
+        <location filename="../../ui/shell/session_view.py" line="105"/>
+        <location filename="../../ui/shell/session_view.py" line="130"/>
         <source>Enter to send     ·     Shift + Enter for a new line     ·     Drop project files to attach</source>
         <translation>Enter 发送     ·     Shift + Enter 换行     ·     拖入项目文件作为附件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="115"/>
-        <location filename="../../ui/shell/session_view.py" line="116"/>
-        <location filename="../../ui/shell/session_view.py" line="163"/>
-        <location filename="../../ui/shell/session_view.py" line="301"/>
-        <location filename="../../ui/shell/session_view.py" line="303"/>
+        <location filename="../../ui/shell/session_view.py" line="117"/>
+        <location filename="../../ui/shell/session_view.py" line="118"/>
+        <location filename="../../ui/shell/session_view.py" line="176"/>
+        <location filename="../../ui/shell/session_view.py" line="342"/>
+        <location filename="../../ui/shell/session_view.py" line="345"/>
         <source>Chat</source>
         <translation>对话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="117"/>
-        <location filename="../../ui/shell/session_view.py" line="181"/>
+        <location filename="../../ui/shell/session_view.py" line="119"/>
+        <location filename="../../ui/shell/session_view.py" line="200"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="118"/>
-        <location filename="../../ui/shell/session_view.py" line="183"/>
+        <location filename="../../ui/shell/session_view.py" line="120"/>
+        <location filename="../../ui/shell/session_view.py" line="202"/>
         <source>Stop this run</source>
         <translation>停止这次运行</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="119"/>
-        <location filename="../../ui/shell/session_view.py" line="186"/>
+        <location filename="../../ui/shell/session_view.py" line="121"/>
+        <location filename="../../ui/shell/session_view.py" line="205"/>
         <source>Retry</source>
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="120"/>
-        <location filename="../../ui/shell/session_view.py" line="187"/>
+        <location filename="../../ui/shell/session_view.py" line="122"/>
+        <location filename="../../ui/shell/session_view.py" line="206"/>
         <source>Retry failed nodes</source>
         <translation>重试失败的节点</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="121"/>
-        <location filename="../../ui/shell/session_view.py" line="191"/>
+        <location filename="../../ui/shell/session_view.py" line="123"/>
+        <location filename="../../ui/shell/session_view.py" line="210"/>
         <source>Revert files written by this run</source>
         <translation>还原本次运行写入的文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="122"/>
-        <location filename="../../ui/shell/session_view.py" line="197"/>
+        <location filename="../../ui/shell/session_view.py" line="124"/>
+        <location filename="../../ui/shell/session_view.py" line="216"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="168"/>
-        <location filename="../../ui/shell/session_view.py" line="309"/>
+        <location filename="../../ui/shell/session_view.py" line="181"/>
+        <location filename="../../ui/shell/session_view.py" line="351"/>
         <source>Workflows</source>
         <translation>工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="190"/>
+        <location filename="../../ui/shell/session_view.py" line="185"/>
+        <location filename="../../ui/shell/session_view.py" line="357"/>
+        <source>Changes</source>
+        <translation>变更</translation>
+    </message>
+    <message>
+        <location filename="../../ui/shell/session_view.py" line="209"/>
         <source>Undo</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="241"/>
+        <location filename="../../ui/shell/session_view.py" line="277"/>
         <source>Plan</source>
         <translation>计划</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="248"/>
+        <location filename="../../ui/shell/session_view.py" line="284"/>
         <source>New chat</source>
         <translation>新会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="255"/>
+        <location filename="../../ui/shell/session_view.py" line="291"/>
         <source>{} nodes</source>
         <translation>{} 个节点</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="256"/>
+        <location filename="../../ui/shell/session_view.py" line="292"/>
         <source>Plan v{}</source>
         <translation>计划 v{}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="262"/>
+        <location filename="../../ui/shell/session_view.py" line="298"/>
         <source>Lead agent {}/{} · {}</source>
         <translation>总控 {}/{} · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="292"/>
+        <location filename="../../ui/shell/session_view.py" line="332"/>
         <source>Undo · {} change(s)</source>
         <translation>撤销 · {} 处</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/session_view.py" line="308"/>
+        <location filename="../../ui/shell/session_view.py" line="350"/>
         <source>Agent Activity</source>
         <translation>CLI 状态板</translation>
+    </message>
+    <message>
+        <location filename="../../ui/shell/session_view.py" line="358"/>
+        <source>Workspace changes and agent worktrees (Ctrl+3)</source>
+        <translation>工作区变更与代理工作树 (Ctrl+3)</translation>
     </message>
 </context>
 <context>
@@ -5147,7 +5374,7 @@ Read-only analysis; no files are modified.</source>
         <translation>查看更早的消息</translation>
     </message>
     <message>
-        <location filename="../../ui/session/thread.py" line="262"/>
+        <location filename="../../ui/session/thread.py" line="273"/>
         <source>Reply stopped; this message will not guide the lead agent further.</source>
         <translation>已停止回复，此条不再作为后续总控的指令。</translation>
     </message>
@@ -5226,133 +5453,133 @@ Read-only analysis; no files are modified.</source>
 <context>
     <name>WorkspaceActions</name>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="55"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="56"/>
         <source>Add attachments in a new chat or draft</source>
         <translation>请在新会话或草稿里添加附件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="67"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="68"/>
         <source>A message is being processed; the workspace cannot change now</source>
         <translation>正在处理消息，暂时无法更换工作区</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="76"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="77"/>
         <source>Drop a project folder or choose a workspace before adding files</source>
         <translation>请先拖入项目文件夹，或选择工作区，再添加文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="85"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="86"/>
         <source>Only files inside the current workspace can be added</source>
         <translation>只能添加当前工作区内的文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="90"/>
-        <location filename="../../ui/shell/controllers/workspace.py" line="309"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="91"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="312"/>
         <source>Cannot add · {}</source>
         <translation>无法添加 · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="131"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="133"/>
         <source>No workspace</source>
         <translation>未绑定工作区</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="139"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="142"/>
         <source>Bind workspace</source>
         <translation>绑定工作区</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="160"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="163"/>
         <source>Could not open the folder</source>
         <translation>无法打开文件夹</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="170"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="173"/>
         <source>Running</source>
         <translation>运行中</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="174"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="177"/>
         <source>The workspace cannot change during a run. Start a new chat to bind it.</source>
         <translation>运行开始后不能更换工作区；可以新建会话后再绑定。</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="197"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="200"/>
         <source>Opening project</source>
         <translation>正在打开项目</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="221"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="224"/>
         <source>Open project folder…</source>
         <translation>打开项目文件夹…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="224"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="227"/>
         <source>Open project in a new chat…</source>
         <translation>在新会话中打开项目…</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="229"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="232"/>
         <source>Show in Explorer</source>
         <translation>在资源管理器中显示</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="233"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="236"/>
         <source>Copy path</source>
         <translation>复制路径</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="246"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="249"/>
         <source>New chat · {}</source>
         <translation>新会话 · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="259"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="262"/>
         <source>New chat</source>
         <translation>新建会话</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="302"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="305"/>
         <source>Switch back to the new chat or draft of this workspace before attaching.</source>
         <translation>请先切回对应工作区的新会话或草稿，再添加附件。</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="322"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="325"/>
         <source>Bind a workspace first</source>
         <translation>先绑定工作区</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="325"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="328"/>
         <source>Choose a folder before creating files.</source>
         <translation>新建文件需要先选择文件夹。</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="330"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="333"/>
         <source>New file</source>
         <translation>新建文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="331"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="334"/>
         <source>Relative path</source>
         <translation>相对路径</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="342"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="345"/>
         <source>The file already exists. Open it to edit</source>
         <translation>文件已存在，请直接打开编辑</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="346"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="349"/>
         <source>Invalid path</source>
         <translation>路径不可用</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="378"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="381"/>
         <source>Revert this file</source>
         <translation>还原这个文件</translation>
     </message>
     <message>
-        <location filename="../../ui/shell/controllers/workspace.py" line="379"/>
+        <location filename="../../ui/shell/controllers/workspace.py" line="382"/>
         <source>Revert only {}?</source>
         <translation>只还原 {}？</translation>
     </message>
@@ -5465,29 +5692,29 @@ Read-only analysis; no files are modified.</source>
 <context>
     <name>errors</name>
     <message>
-        <location filename="../../application/bridge.py" line="57"/>
+        <location filename="../../application/bridge.py" line="59"/>
         <source>The background event loop failed to start</source>
         <translation>后台事件循环启动失败</translation>
     </message>
     <message>
-        <location filename="../../application/bridge.py" line="84"/>
+        <location filename="../../application/bridge.py" line="86"/>
         <source>The operation was cancelled</source>
         <translation>操作已取消</translation>
     </message>
     <message>
-        <location filename="../../application/bridge.py" line="185"/>
-        <location filename="../../application/bridge.py" line="197"/>
+        <location filename="../../application/bridge.py" line="187"/>
+        <location filename="../../application/bridge.py" line="199"/>
         <source>The branch was updated; choose it again</source>
         <translation>分支已更新，请重新选择</translation>
     </message>
     <message>
-        <location filename="../../application/bridge.py" line="272"/>
-        <location filename="../../application/bridge.py" line="324"/>
+        <location filename="../../application/bridge.py" line="299"/>
+        <location filename="../../application/bridge.py" line="351"/>
         <source>This run cannot be found</source>
         <translation>找不到这次运行</translation>
     </message>
     <message>
-        <location filename="../../application/bridge.py" line="332"/>
+        <location filename="../../application/bridge.py" line="359"/>
         <source>The project is busy; finish the task before restoring</source>
         <translation>项目正在运行，请先结束任务再还原</translation>
     </message>
