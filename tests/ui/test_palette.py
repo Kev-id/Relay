@@ -139,7 +139,7 @@ def test_shared_actions_keep_availability_and_retranslate_in_sync(window, app, t
 
     # Switching UI language updates both window QActions and newly built palette commands.
     try:
-        activate_language(app, "zh_CN")
+        assert activate_language(app, "zh") == "zh"
         zh_labels = [cmd.label for cmd in palette_commands(window)]
         assert window.export_action.text() != "Export full record…"
         assert "New chat" not in zh_labels
