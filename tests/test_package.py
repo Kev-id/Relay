@@ -55,6 +55,15 @@ def test_launcher_targets_packaged_version():
     assert f'set "RELAY_EXE={executable}"' in launcher
 
 
+def test_uv_lock_matches_project_version():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
+    lock = tomllib.loads((ROOT / "uv.lock").read_text("utf-8"))
+    versions = [
+        pkg["version"] for pkg in lock.get("package", []) if pkg.get("name") == project["name"]
+    ]
+    assert versions == [project["version"]]
+
+
 def test_release_whitelist_non_binary_files_exist_in_repo():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
     missing = [
