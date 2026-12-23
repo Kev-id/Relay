@@ -72,8 +72,8 @@ def quote(value: str) -> str:
 
 def dump(backends: dict[str, Backend]) -> str:
     lines = [
-        "# 由 Relay 界面写入的本地模型配置，可手工编辑后重启。",
-        "# 登录凭据由各 CLI 管理。",
+        "# Local model configuration written by Relay UI. You may edit it manually and restart.",
+        "# Login credentials are managed by each CLI.",
         "",
     ]
     for name, backend in backends.items():

@@ -1,4 +1,4 @@
-# 由各 CLI 管理登录、工具和模型。可在 agents.local.toml 添加同一 CLI 的不同模型。
+# Login, tools, and models are managed by each CLI. Add custom model entries in agents.local.toml.
 [codex]
 label = "Codex CLI"
 kind = "codex"

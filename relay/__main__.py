@@ -12,13 +12,13 @@ from .providers import Providers, RelayError, Target, load_backends, unavailable
 async def ask(args):
     prompt = args.question or sys.stdin.read()
     if not prompt.strip():
-        raise RelayError("请输入问题")
+        raise RelayError("Enter a question")
     providers = Providers(load_backends())
     folder = Path(args.project) if args.project else None
     print(
         await providers.ask(
             Target(provider=args.provider, model=args.model),
-            "使用原生工具分析和回答问题，不修改文件。",
+            "Analyze and answer the question using native tools without modifying files. Respond in the user's language.",
             prompt,
             folder=folder,
         )
@@ -27,11 +27,14 @@ async def ask(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="relay")
-    parser.add_argument("--project", help="打开指定的项目目录")
+    parser.add_argument("--project", help="Open the specified project directory")
     actions = parser.add_subparsers(dest="command")
-    actions.add_parser("self-test", help="隔离检查桌面窗口、持久化和工作流，不调用模型")
-    actions.add_parser("models", help="列出已配置模型及本机可用性")
-    one = actions.add_parser("ask", help="测试一次真实模型调用")
+    actions.add_parser(
+        "self-test",
+        help="Run an isolated check of desktop UI, persistence, and workflow without invoking models",
+    )
+    actions.add_parser("models", help="List configured models and local CLI availability")
+    one = actions.add_parser("ask", help="Test a single live model call")
     one.add_argument("provider")
     one.add_argument("question", nargs="?")
     one.add_argument("--model", default="")
@@ -43,7 +46,11 @@ def main():
         check_desktop()
     elif args.command == "models":
         for key, item in load_backends().items():
-            print(key, item.model or "CLI 默认", unavailable(item) or "已配置，未验证登录")
+            print(
+                key,
+                item.model or "CLI default",
+                unavailable(item) or "Configured (login not verified)",
+            )
     elif args.command == "ask":
         asyncio.run(ask(args))
     else:

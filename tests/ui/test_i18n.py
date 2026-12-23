@@ -414,3 +414,24 @@ def test_initial_progress_and_workflow_plan_card_retranslate_after_chinese_start
         win.close()
         win.deleteLater()
         i18n.activate(app, "en")
+
+
+def test_thread_keeps_both_english_and_chinese_system_error_lines(app):
+    from relay.core.sessions.models import ChatLine, Job, Run
+    from relay.ui.session.thread import ThreadView
+
+    run = Run(
+        job=Job(template="draft", question="check"),
+        chat=[
+            ChatLine(role="user", text="check"),
+            ChatLine(role="system", text="Workspace bound to /tmp/demo"),
+            ChatLine(role="system", text="Codex timed out. This step was stopped."),
+            ChatLine(role="system", text="总控唤醒已达上限"),
+            ChatLine(role="system", text="Execution failed with code 1"),
+        ],
+    )
+    texts = [line.text for line in ThreadView._visible_lines(run)]
+    assert "Workspace bound to /tmp/demo" not in texts
+    assert "Codex timed out. This step was stopped." in texts
+    assert "总控唤醒已达上限" in texts
+    assert "Execution failed with code 1" in texts
