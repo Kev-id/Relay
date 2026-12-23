@@ -22,6 +22,7 @@ from .models import ModelController
 class WorkspaceController(QObject):
     new_requested = Signal()
     project_requested = Signal(object)
+    project_changed = Signal()
     board_requested = Signal(bool)
     undo_finished = Signal(str, str, bool, object)
 
@@ -120,6 +121,7 @@ class WorkspaceController(QObject):
         if remember:
             self.active.remember("project", str(self.active.project))
             self.active.remember("recent", recent[:8])
+        self.project_changed.emit()
 
     def clear_project(self):
         self.active.project = None
@@ -132,6 +134,7 @@ class WorkspaceController(QObject):
         self.sidebar.project_path.set_full("")
         self.view.composer.set_project("", "")
         self.window.setWindowTitle("Relay")
+        self.project_changed.emit()
 
     def choose_workspace(self, *, then=None):
         start = str(self.active.project or self.active.settings.get("project") or Path.home())

@@ -41,12 +41,14 @@ class SessionView(QWidget):
     template_requested = Signal()
     stop_requested = Signal()
     mode_changed = Signal(bool)
+    view_changed = Signal(int)
     more_menu_requested = Signal()
     workspace_menu_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.run = None
+        self.changes_view: QWidget | None = None
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
@@ -127,6 +129,17 @@ class SessionView(QWidget):
             )
         )
         self._board_label()
+        self._changes_label()
+
+    def attach_changes(self, widget: QWidget):
+        self.changes_view = widget
+        self.view_stack.addWidget(widget)
+
+    def _is_empty(self) -> bool:
+        run = self.run
+        return not run or (
+            run.draft and not run.job.flow and not any(c.role != "system" for c in run.chat)
+        )
 
     def _open_step(self, key: str):
         if self.run and self.run.status == "completed":
@@ -169,13 +182,19 @@ class SessionView(QWidget):
         self.board_mode.setObjectName("Segment")
         self.board_mode.setCheckable(True)
         theme.set_icon(self.board_mode, "layout-dashboard", theme.MUTED, 14)
+        self.changes_mode = ActionButton(self.tr("Changes"))
+        self.changes_mode.setObjectName("Segment")
+        self.changes_mode.setCheckable(True)
+        theme.set_icon(self.changes_mode, "git-branch", theme.MUTED, 14)
         self.mode_group = QButtonGroup(self)
         self.mode_group.setExclusive(True)
         self.mode_group.addButton(self.chat_mode, 0)
         self.mode_group.addButton(self.board_mode, 1)
-        self.mode_group.idClicked.connect(lambda value: self.mode_changed.emit(value == 1))
+        self.mode_group.addButton(self.changes_mode, 2)
+        self.mode_group.idClicked.connect(self._on_mode_clicked)
         mode_row.addWidget(self.chat_mode)
         mode_row.addWidget(self.board_mode)
+        mode_row.addWidget(self.changes_mode)
         head_box.addWidget(self.mode_bar)
 
         self.stop_button = ActionButton(self.tr("Stop"))
@@ -205,36 +224,53 @@ class SessionView(QWidget):
         head_box.addWidget(self.undo_button)
         head_box.addWidget(self.more_button)
         self.run_head = head
-        head.hide()
         return head
+
+    def _on_mode_clicked(self, value: int):
+        self.view_changed.emit(value)
+        if value in {0, 1}:
+            self.mode_changed.emit(value == 1)
 
     # —— 状态 ——
 
     def set_run(self, run, model_label: str):
         self.run = run
-        empty = not run or (
-            run.draft and not run.job.flow and not any(c.role != "system" for c in run.chat)
-        )
-        self.run_head.setVisible(not empty)
-        self.welcome.setVisible(empty)
-        self.hint.setVisible(empty)
-        self.scene_host.setVisible(empty)
-        self.view_stack.setVisible(not empty)
-        self.layout_box.setStretch(self.top_space, 4 if empty else 0)
-        self.layout_box.setStretch(self.bottom_space, 6 if empty else 0)
-        self.composer_holder.setVisible(not self.board_mode.isChecked())
+        empty = self._is_empty()
+        in_changes = self.changes_mode.isChecked() and self.changes_view is not None
+        self.run_head.setVisible(True)
+        self.welcome.setVisible(empty and not in_changes)
+        self.hint.setVisible(empty and not in_changes)
+        self.scene_host.setVisible(empty and not in_changes)
+        self.view_stack.setVisible((not empty) or in_changes)
+        self.layout_box.setStretch(self.top_space, 4 if (empty and not in_changes) else 0)
+        self.layout_box.setStretch(self.bottom_space, 6 if (empty and not in_changes) else 0)
+        self.composer_holder.setVisible(not self.board_mode.isChecked() and not in_changes)
         self.composer.set_model(model_label)
         self.composer.set_plan(bool(run and run.job.flow))
         self.composer.describe_goal(
             run.job.flow if run and run.draft and not run.job.question else None
         )
         self.error_bar.hide()
+        narrow = self.width() < 630
         if run is None:
             self.pill.setText("")
+            self.pill.setVisible(False)
             self.title.set_full("")
+            self.title.setVisible(False)
+            self.mode_bar.setVisible(True)
+            self.board_mode.setVisible(False)
+            self.board_mode.setEnabled(False)
+            self.stop_button.setVisible(False)
+            self.retry_button.setVisible(False)
+            self.undo_button.setVisible(False)
+            self.more_button.setVisible(False)
             self.composer.set_mode("draft")
-            self.show_board(False)
+            if not in_changes:
+                self.show_board(False)
             return
+        self.pill.setVisible(not empty and not narrow)
+        self.title.setVisible(not empty and self.width() >= 440)
+        self.more_button.setVisible(not empty)
         state = run.status
         label = (
             self.tr("Plan")
@@ -281,14 +317,18 @@ class SessionView(QWidget):
             self.composer.set_mode("idle")
         has_flow = bool(flow or run.team)
         self._board_label()
-        self.mode_bar.setVisible(has_flow)
+        self._changes_label()
+        self.mode_bar.setVisible(True)
+        self.board_mode.setVisible(has_flow)
         self.board_mode.setEnabled(has_flow)
         if not has_flow and self.board_mode.isChecked():
             self.show_board(False)
-        self.stop_button.setVisible(state in {"running", "waiting"})
-        self.retry_button.setVisible(state in {"failed", "cancelled"})
+        self.stop_button.setVisible(not empty and state in {"running", "waiting"})
+        self.retry_button.setVisible(not empty and state in {"failed", "cancelled"})
         applied = len(run.applied)
-        self.undo_button.setVisible(applied > 0 and state not in {"running", "waiting"})
+        self.undo_button.setVisible(
+            not empty and applied > 0 and state not in {"running", "waiting"}
+        )
         self.undo_button.setText(self.tr("Undo · {} change(s)").format(applied))
         if run.error and state in {"failed", "cancelled"}:
             self.set_error(run.error)
@@ -298,11 +338,13 @@ class SessionView(QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         narrow = self.width() < 630
+        empty = self._is_empty()
         self.chat_mode.setText("" if narrow else self.tr("Chat"))
         self._board_label()
+        self._changes_label()
         self.chat_mode.setToolTip(self.tr("Chat"))
-        self.pill.setHidden(narrow)
-        self.title.setHidden(self.width() < 440)
+        self.pill.setHidden(narrow or empty)
+        self.title.setHidden(self.width() < 440 or empty)
 
     def _board_label(self):
         name = self.tr("Agent Activity") if self.run and self.run.team else self.tr("Workflows")
@@ -310,13 +352,50 @@ class SessionView(QWidget):
         self.board_mode.setToolTip(name)
         self.board_mode.setAccessibleName(name)
 
+    def _changes_label(self):
+        name = self.tr("Changes")
+        self.changes_mode.setText("" if self.width() < 630 else name)
+        self.changes_mode.setToolTip(self.tr("Workspace changes and agent worktrees (Ctrl+3)"))
+        self.changes_mode.setAccessibleName(name)
+
     def show_board(self, on: bool):
         if on:
             self.finder.dismiss()
-        self.view_stack.setCurrentIndex((2 if self.run and self.run.team else 1) if on else 0)
-        self.chat_mode.setChecked(not on)
-        self.board_mode.setChecked(on)
-        self.composer_holder.setVisible(not on)
+            self.view_stack.setCurrentIndex(2 if self.run and self.run.team else 1)
+            self.chat_mode.setChecked(False)
+            self.board_mode.setChecked(True)
+            self.changes_mode.setChecked(False)
+            self.view_stack.setVisible(True)
+            self.composer_holder.setVisible(False)
+            return
+        empty = self._is_empty()
+        self.view_stack.setCurrentIndex(0)
+        self.chat_mode.setChecked(True)
+        self.board_mode.setChecked(False)
+        self.changes_mode.setChecked(False)
+        self.welcome.setVisible(empty)
+        self.view_stack.setVisible(not empty)
+        self.layout_box.setStretch(self.top_space, 4 if empty else 0)
+        self.layout_box.setStretch(self.bottom_space, 6 if empty else 0)
+        self.composer_holder.setVisible(True)
+
+    def show_changes(self, on: bool):
+        if not on or self.changes_view is None:
+            self.show_board(False)
+            return
+        self.finder.dismiss()
+        self.view_stack.setCurrentWidget(self.changes_view)
+        self.chat_mode.setChecked(False)
+        self.board_mode.setChecked(False)
+        self.changes_mode.setChecked(True)
+        self.welcome.setVisible(False)
+        self.hint.setVisible(False)
+        self.scene_host.setVisible(False)
+        self.guide.setVisible(False)
+        self.view_stack.setVisible(True)
+        self.layout_box.setStretch(self.top_space, 0)
+        self.layout_box.setStretch(self.bottom_space, 0)
+        self.composer_holder.setVisible(False)
 
     def set_error(self, text: str):
         self.error_bar.setText(text)
