@@ -54,6 +54,14 @@ class Stub(QObject):
         self.calls.append(("team_action", run_id, revision, action, tuple(numbers), target))
         return self._next()
 
+    def inspect_changes(self, project, run):
+        self.calls.append(("inspect_changes", project, run.id if run else ""))
+        return self._next()
+
+    def file_diff(self, project, file_path="", commit=None, base=None):
+        self.calls.append(("file_diff", project, file_path, commit, base))
+        return self._next()
+
     def plan(self, run_id, feedback=""):
         self.calls.append(("plan", run_id, feedback))
         return self._next()
