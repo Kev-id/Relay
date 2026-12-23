@@ -111,7 +111,7 @@ def test_colliding_windows_filenames_cannot_overwrite_another_template(data_dir)
     flow = presets("local", "peer")[1]
     first = flow.model_copy(update={"name": "a/b"})
     config.save_preset(first)
-    with pytest.raises(ValueError, match="冲突"):
+    with pytest.raises(ValueError, match="conflicts"):
         config.save_preset(flow.model_copy(update={"name": "a:b"}))
     assert not config.delete_preset("a:b")
     assert config.list_presets() == [first]

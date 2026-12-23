@@ -2,6 +2,7 @@
 
 import re
 
+from ..errors import Fault
 from .base import QuotaExceeded, RelayError, nonempty
 
 _QUOTA = re.compile(
@@ -45,11 +46,11 @@ class EventStream:
 
     def _tool(self, name):
         if self.log and name:
-            self.log(f"{self.kind} · 正在使用 {str(name)[:80]}")
+            self.log(f"{self.kind} · using {str(name)[:80]}")
 
     def receive(self, event):
         if not isinstance(event, dict):
-            raise RelayError(f"{self.kind} 返回了无效事件")
+            raise RelayError(Fault.INVALID_EVENT, self.kind)
         tag = event.get("type")
         if tag in {"error", "turn.failed"}:
             detail = event.get("error") or event.get("message")
@@ -59,7 +60,7 @@ class EventStream:
                     or detail.get("message")
                     or detail.get("name")
                 )
-            self.error = str(detail or "执行失败")[:240]
+            self.error = str(detail or "Execution failed")[:240]
             return
         if self.kind == "codex":
             item = event.get("item") or {}
@@ -80,9 +81,9 @@ class EventStream:
                         self._text(block.get("text"))
             if tag == "result" or "result" in event:
                 if event.get("is_error") or event.get("subtype") != "success":
-                    self.error = str(event.get("result") or event.get("error") or "执行失败")[
-                        :240
-                    ]
+                    self.error = str(
+                        event.get("result") or event.get("error") or "Execution failed"
+                    )[:240]
                 else:
                     self.completed = True
                     self._text(event.get("result"))
@@ -103,7 +104,7 @@ class EventStream:
     def result(self):
         if self.error:
             check_quota(self.kind, self.error)
-            raise RelayError(f"{self.kind} 执行失败 · {self.error}")
+            raise RelayError(Fault.CLI_FAILED, self.kind, self.error)
         if not self.completed:
-            raise RelayError(f"没有收到 {self.kind} 的完成事件")
+            raise RelayError(Fault.INCOMPLETE_STREAM, self.kind)
         return nonempty(self.message)

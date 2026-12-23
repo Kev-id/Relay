@@ -57,11 +57,11 @@ class Providers:
         except TimeoutError as exc:
             raise RelayError(Fault.TIMEOUT, backend.label) from exc
         except OSError as exc:
-            detail = (
-                "磁盘空间不足"
+            fault = (
+                Fault.DISK_FULL
                 if getattr(exc, "winerror", None) == 112
-                else "请检查程序和工作目录"
+                else Fault.LAUNCH_FAILED
             )
-            raise RelayError(f"无法运行 {backend.label}，{detail}") from exc
+            raise RelayError(fault, backend.label) from exc
         except (KeyError, TypeError, IndexError, ValueError) as exc:
             raise RelayError(Fault.BAD_RESPONSE, backend.label) from exc

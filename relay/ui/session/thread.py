@@ -142,11 +142,22 @@ class ThreadView(QScrollArea):
 
     @staticmethod
     def _visible_lines(run):
+        markers = (
+            "失败",
+            "未能",
+            "不可用",
+            "上限",
+            "failed",
+            "could not",
+            "unavailable",
+            "limit",
+            "timed out",
+            "error",
+        )
         lines = [
             line
             for line in run.chat
-            if line.role != "system"
-            or any(word in line.text for word in ("失败", "未能", "不可用", "上限"))
+            if line.role != "system" or any(word in line.text.casefold() for word in markers)
         ]
         if run.job.question and not any(line.role == "user" for line in lines):
             lines.insert(

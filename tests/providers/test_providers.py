@@ -26,7 +26,7 @@ def test_only_cli_agents_are_loaded_and_old_keys_are_not_reused(tmp_path):
     loaded = load_backends(tmp_path)
     assert "deepseek" not in loaded and loaded["mycli"].kind == "claude"
     assert old.read_bytes() == before
-    with pytest.raises(RelayError, match="重新选择 CLI"):
+    with pytest.raises(RelayError, match="Select a CLI again"):
         Providers(loaded).resolve(Target(provider="deepseek"))
     with pytest.raises(ValidationError):
         Backend(kind="chat", label="HTTP")
@@ -85,7 +85,7 @@ def test_agy_nonzero_exit_hides_diagnostics_and_reports_quota(tmp_path, monkeypa
     monkeypatch.setattr("relay.providers.base.cli_command", command)
     monkeypatch.setattr("relay.providers.cli.cli_command", command)
     provider = Providers({"test": Backend(kind="agy", label="AGY")})
-    with pytest.raises(QuotaExceeded, match="额度") as caught:
+    with pytest.raises(QuotaExceeded, match="quota") as caught:
         asyncio.run(provider.ask(Target(provider="test"), "system", "user", folder=tmp_path))
     assert "private" not in str(caught.value)
 
@@ -171,5 +171,5 @@ else:
 def test_authorized_execution_never_falls_back_to_temp(monkeypatch):
     monkeypatch.setattr("relay.providers.base.cli_command", lambda _: ["stub"])
     providers = Providers({"agent": Backend(kind="opencode", label="OpenCode")})
-    with pytest.raises(RelayError, match="项目"):
+    with pytest.raises(RelayError, match="project"):
         asyncio.run(providers.ask(Target(provider="agent"), "", "", writable=True))

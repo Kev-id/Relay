@@ -33,8 +33,53 @@ def test_resolve_explicit_codes(data_dir):
 def test_resolve_system_follows_locale(data_dir, monkeypatch):
     monkeypatch.setattr(i18n, "_system_language", lambda: "en")
     assert i18n.resolve() == "en"
+    assert i18n.resolve("") == "en"
+    assert i18n.resolve("system") == "en"
     monkeypatch.setattr(i18n, "_system_language", lambda: "zh")
     assert i18n.resolve() == "zh"
+    assert i18n.resolve("") == "zh"
+    assert i18n.resolve("system") == "zh"
+
+
+def test_resolve_rejects_unknown_explicit_code(app, data_dir, monkeypatch):
+    for locale in ("en", "zh"):
+        monkeypatch.setattr(i18n, "_system_language", lambda loc=locale: loc)
+        with pytest.raises(ValueError, match="zh_CN"):
+            i18n.resolve("zh_CN")
+        with pytest.raises(ValueError, match="fr"):
+            i18n.activate(app, "fr")
+    # Invalid persisted prefs still normalize safely to "system".
+    (data_dir / "prefs.json").write_text('{"language": "zh_CN"}', encoding="utf-8")
+    assert i18n.stored_pref() == "system"
+    monkeypatch.setattr(i18n, "_system_language", lambda: "en")
+    assert i18n.resolve() == "en"
+
+
+def test_english_ui_defaults_and_catalog_sources_localize(app, data_dir):
+    from relay.model_catalog import catalogue
+    from relay.ui.labels import catalog_source
+    from relay.ui.node.editor import blank_draft
+    from relay.ui.widgets.common import ProgressRow
+
+    backend = Backend(label="Claude", kind="claude")
+    try:
+        i18n.activate(app, "en")
+        row = ProgressRow()
+        assert row.cancel_button.text() == "Cancel"
+        assert blank_draft("n1")["instruction"] == "Describe what this node should do."
+        assert catalog_source(catalogue(backend)[1]) == (
+            "Preset suggestions; actual access depends on the service"
+        )
+        row.deleteLater()
+
+        i18n.activate(app, "zh")
+        row_zh = ProgressRow()
+        assert row_zh.cancel_button.text() == "取消"
+        assert blank_draft("n1")["instruction"] == "描述这个节点要完成的工作。"
+        assert catalog_source(catalogue(backend)[1]) == "预设候选，实际权限以服务为准"
+        row_zh.deleteLater()
+    finally:
+        i18n.activate(app, "en")
 
 
 def test_activate_switches_language_and_notifies_components(app):
@@ -230,13 +275,11 @@ def test_switch_during_a_reply_keeps_the_active_turn_and_queue(window, app, tmp_
 
 
 def test_diagnostics_are_localized_only_for_display(app):
+    from PySide6.QtCore import QCoreApplication
+
     from relay.application.bridge import message
-    from relay.application.diagnostics import MESSAGES
     from relay.errors import Fault, RelayError
 
-    assert set(MESSAGES) == set(Fault)
-    for fault, template in MESSAGES.items():
-        assert template.count("{}") == fault.value.count("{}")
     name = "题目 {01}.docx"
     error = RelayError(Fault.MISSING_FILE, name)
     raw = RelayError("external CLI text · 原始信息")
@@ -245,7 +288,11 @@ def test_diagnostics_are_localized_only_for_display(app):
             i18n.activate(app, language)
             assert message(error) == f"{prefix} · {name}"
             assert message(raw) == str(raw)
-            assert str(error) == f"附件不存在 · {name}"
+            assert str(error) == f"Attachment not found · {name}"
+        i18n.activate(app, "zh")
+        for fault in Fault:
+            translated = QCoreApplication.translate("RelayError", fault.value)
+            assert translated != fault.value, fault
     finally:
         i18n.activate(app, "en")
 
@@ -367,3 +414,24 @@ def test_initial_progress_and_workflow_plan_card_retranslate_after_chinese_start
         win.close()
         win.deleteLater()
         i18n.activate(app, "en")
+
+
+def test_thread_keeps_both_english_and_chinese_system_error_lines(app):
+    from relay.core.sessions.models import ChatLine, Job, Run
+    from relay.ui.session.thread import ThreadView
+
+    run = Run(
+        job=Job(template="draft", question="check"),
+        chat=[
+            ChatLine(role="user", text="check"),
+            ChatLine(role="system", text="Workspace bound to /tmp/demo"),
+            ChatLine(role="system", text="Codex timed out. This step was stopped."),
+            ChatLine(role="system", text="总控唤醒已达上限"),
+            ChatLine(role="system", text="Execution failed with code 1"),
+        ],
+    )
+    texts = [line.text for line in ThreadView._visible_lines(run)]
+    assert "Workspace bound to /tmp/demo" not in texts
+    assert "Codex timed out. This step was stopped." in texts
+    assert "总控唤醒已达上限" in texts
+    assert "Execution failed with code 1" in texts

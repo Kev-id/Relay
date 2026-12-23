@@ -273,18 +273,18 @@ def test_begin_requires_workspace_for_edit_and_native(tmp_path, monkeypatch):
         try:
             editing = runtime.session()
             runtime.edit_plan(editing.id, presets("fake", "fake")[0])
-            with pytest.raises(RelayError, match="绑定工作区"):
+            with pytest.raises(RelayError, match="Bind a workspace"):
                 runtime.begin(editing.id)
             assert editing.id not in runtime.active
 
             native = runtime.session()
             runtime.edit_plan(native.id, presets("fake", "fake", "fake")[2])
-            with pytest.raises(RelayError, match="绑定工作区"):
+            with pytest.raises(RelayError, match="Bind a workspace"):
                 runtime.begin(native.id)
 
             files = runtime.session()
             runtime.edit_plan(files.id, reading)
-            with pytest.raises(RelayError, match="绑定工作区"):
+            with pytest.raises(RelayError, match="Bind a workspace"):
                 runtime.attach_files(files.id, ["a.py"])
 
             runtime.bind_workspace(files.id, str(tmp_path))

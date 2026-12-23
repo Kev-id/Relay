@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from ...model_catalog import REFRESHABLE, catalogue
 from ...providers import Backend, Target
 from .. import theme
-from ..labels import unavailable
+from ..labels import catalog_source, unavailable
 from ..widgets.common import ProgressRow
 
 REASONING = [
@@ -205,7 +205,7 @@ class ModelPicker(QDialog):
             return
         self.refresh.setVisible(backend.kind in REFRESHABLE)
         hint = QCoreApplication.translate("labels", KIND_HINTS.get(backend.kind, ""))
-        self.status.setText(catalogue(backend)[1] or hint)
+        self.status.setText(catalog_source(catalogue(backend)[1]) or hint)
         self.status.setVisible(bool(self.status.text()))
 
     def _refresh(self):

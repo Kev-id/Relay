@@ -46,7 +46,9 @@ def blank_draft(identifier: str) -> dict:
         "name": identifier,
         "provider": "",
         "model": "",
-        "instruction": "描述这个节点要完成的工作。",
+        "instruction": QCoreApplication.translate(
+            "BlueprintDialog", "Describe what this node should do."
+        ),
         "needs": [],
         "mode": "read",
         "confirm": False,

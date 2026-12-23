@@ -38,9 +38,9 @@ def test_bookmarks_plain_and_markdown_export(data_dir):
     bookmarks.add("第一行\n第二行", "来源甲")
     entries = bookmarks.load()
     plain = bookmarks.to_plain(entries)
-    assert plain == "[来自 来源甲]\n第一行\n第二行"
+    assert plain == "[From 来源甲]\n第一行\n第二行"
     markdown = bookmarks.to_markdown(entries)
-    assert markdown == "> 第一行\n> 第二行\n  — 来自 来源甲\n"
+    assert markdown == "> 第一行\n> 第二行\n  — From 来源甲\n"
 
 
 def test_reply_tools_hover_actions(app):

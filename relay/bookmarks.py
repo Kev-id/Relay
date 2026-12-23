@@ -40,7 +40,7 @@ def to_plain(entries: list[dict]) -> str:
     for entry in entries:
         text = str(entry.get("text", "")).strip()
         source = entry.get("source") or "Relay"
-        parts.append(f"[来自 {source}]\n{text}")
+        parts.append(f"[From {source}]\n{text}")
     return "\n\n".join(parts)
 
 
@@ -51,6 +51,6 @@ def to_markdown(entries: list[dict]) -> str:
         source = entry.get("source") or "Relay"
         quoted = text.replace("\n", "\n> ")
         lines.append(f"> {quoted}")
-        lines.append(f"  — 来自 {source}")
+        lines.append(f"  — From {source}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"

@@ -139,9 +139,7 @@ async def cli(
             and len(subprocess.list2cmdline([*command, *flags, payload]).encode("utf-16-le"))
             > 64000
         ):
-            raise RelayError(
-                "上下文超过 Windows 命令行长度，请缩短上游交付或选择支持标准输入的 Agent"
-            )
+            raise RelayError(Fault.COMMAND_TOO_LONG)
         flags += ["-p" if kind == "gemini" else "--print", payload]
     with nullcontext(folder) if folder else tempfile.TemporaryDirectory(prefix="relay-") as cwd:
         process = await asyncio.create_subprocess_exec(

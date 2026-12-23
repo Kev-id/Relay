@@ -47,10 +47,12 @@ def _system_language() -> str:
 
 def resolve(code: str | None = None) -> str:
     """Resolve a preference into a concrete language code."""
-    code = code or stored_pref()
-    if code in {"zh", "en"}:
-        return code
-    return _system_language()
+    target = stored_pref() if code is None or code == "" else code
+    if target == "system":
+        return _system_language()
+    if target in {"zh", "en"}:
+        return target
+    raise ValueError(f"Unsupported language code: {target!r}")
 
 
 def activate(app, code: str | None = None) -> str:
