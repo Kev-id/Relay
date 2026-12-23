@@ -173,3 +173,10 @@ def test_authorized_execution_never_falls_back_to_temp(monkeypatch):
     providers = Providers({"agent": Backend(kind="opencode", label="OpenCode")})
     with pytest.raises(RelayError, match="project"):
         asyncio.run(providers.ask(Target(provider="agent"), "", "", writable=True))
+
+
+def test_target_prompt_for_uses_english_role_preference():
+    plain = Target(provider="codex")
+    assert plain.prompt_for("System prompt") == "System prompt"
+    custom = Target(provider="codex", instruction="Be concise")
+    assert custom.prompt_for("System prompt") == "Role preference: Be concise\n\nSystem prompt"

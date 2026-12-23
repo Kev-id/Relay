@@ -72,7 +72,7 @@ def test_two_consecutive_turns_use_separate_inputs(app, tmp_path, data_dir, monk
         wait_until(app, lambda: len(received) == 2 and not window.active.current)
         assert received[1][:2] == ("different", "high")
         assert "two.txt" in str(received[1]) and "one.txt" not in str(received[1])
-        assert [line["text"] for line in received[1][2]["最近对话"]] == [
+        assert [line["text"] for line in received[1][2]["recent_messages"]] == [
             "第一问",
             "答案1",
             "第二问",

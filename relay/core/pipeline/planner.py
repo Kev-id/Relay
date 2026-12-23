@@ -9,7 +9,7 @@ from ...providers import Providers, RelayError, Target, unavailable
 from ..blueprint import Blueprint
 from ..sessions.models import MAX_NODES, MAX_PARALLEL, Report
 from .models import structured
-from .prompts import COLLABORATION
+from .prompts import COLLABORATION, LANGUAGE_RULE
 
 
 def split_report(text: str) -> tuple[str, Report]:
@@ -48,31 +48,38 @@ async def plan_graph(
         raise RelayError("没有可用的模型服务，请先在「模型」里配置并测试连接")
     default = target.provider if target.provider in names else names[0]
     system = (
-        "你是多 Agent 流程总控。把用户需求编译成可执行的有向无环图。\n"
-        "可用服务（只能从中选择，不得虚构）："
+        "You are Relay's multi-agent workflow planner. Compile the user's request into an "
+        "executable directed acyclic graph (DAG).\n"
+        "Available providers (choose only from this list; never invent names): "
         + json.dumps(names, ensure_ascii=False)
-        + "\n规则：\n"
-        "1. 用户提到的数量词要落实为多个并列节点，例如“两个 Gemini 讨论”是 2 个独立节点。\n"
+        + "\nRules:\n"
+        "1. Turn explicit counts in the user's request into separate parallel nodes "
+        '(e.g., "two Gemini agents discuss" -> 2 independent nodes).\n'
         f"2. {COLLABORATION}\n"
-        "3. 可先使用 CLI 自主查阅项目和指定材料，当前只分析，不改动文件。"
-        "mode 只能是 read（分析）、native（需授权，运行代码或修改文件）。\n"
-        "4. 需要用户拍板的关键节点设置 confirm=true，最多 2 个。\n"
-        "5. 节点总数不超过 12，parallel 取 1 到 4，依赖必须无环。\n"
-        f"6. 用户没有指定服务时使用 {default}。模型 ID 留空时同一 Agent 沿用当前模型，其余使用各自默认模型。\n"
-        '只输出 JSON 对象，示例：{"name":"方案评估","parallel":3,"nodes":['
-        '{"id":"a","name":"思路 A","target":{"provider":"'
+        "3. You may use CLI tools to inspect the project and specified materials read-only; "
+        "do not modify files while planning. "
+        "`mode` must be `read` (analysis) or `native` (requires user approval to run code or "
+        "edit files).\n"
+        "4. Set `confirm: true` on key decision points requiring user sign-off (at most 2).\n"
+        "5. Use at most 12 nodes, `parallel` between 1 and 4, and acyclic dependencies.\n"
+        f"6. Default to `{default}` when the user does not specify a provider. Leave `model` "
+        "empty so the same agent inherits the current model and others use their defaults.\n"
+        'Output a single JSON object only, for example: {"name":"Option Evaluation","parallel":3,"nodes":['
+        '{"id":"a","name":"Option A","target":{"provider":"'
         + default
-        + '","model":""},"instruction":"分析需求并比较可选方案",'
+        + '","model":""},"instruction":"Analyze requirements and compare options",'
         '"needs":[],"mode":"read","confirm":false,"when":""}]}\n'
-        "id 用英文短编号，needs 填上游 id 数组，when 留空表示总是执行。"
+        "Use short ASCII alphanumeric IDs for `id`, upstream IDs in `needs`, and empty `when` "
+        "to always run.\n" + LANGUAGE_RULE
     )
     if current is not None:
         system += (
-            "\n这是已有的计划，请在它的基础上修改，保留用户没有要求改动的节点、"
-            "依赖和模型，输出完整的新计划 JSON：\n" + current.model_dump_json()
+            "\nExisting plan to modify—preserve nodes, dependencies, and models the user did "
+            "not ask to change, and output the complete updated plan JSON:\n"
+            + current.model_dump_json()
         )
     if feedback:
-        system += "\n用户的修改要求：" + feedback[:4000]
+        system += "\nUser revision request: " + feedback[:4000]
     raw = await providers.ask(target, system, goal, folder=folder)
     try:
         plan = Blueprint.model_validate(structured(raw))

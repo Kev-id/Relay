@@ -24,7 +24,7 @@ class Delayed:
 
     async def ask(self, target, system, user, **kwargs):
         body = json.loads(user)
-        if "事件" in body:
+        if "events" in body:
             self.messages.put_nowait(body)
             result = await self.responses.get()
             if isinstance(result, Exception):
@@ -60,13 +60,13 @@ def test_receipt_is_tied_to_the_user_request_and_not_the_previous_report(tmp_pat
             rt, run, service = start(tmp_path, "milestone")
             service.finish_node.set()
             first = await service.messages.get()
-            assert not first["最近对话"]
+            assert not first["recent_messages"]
             stages = []
             reply = asyncio.create_task(rt.ask_supervisor(run.id, "question", stages.append))
             await asyncio.sleep(0)
             service.responses.put_nowait("auto")
             actual = await service.messages.get()
-            assert any(line["内容"] == "question" for line in actual["最近对话"])
+            assert any(line["content"] == "question" for line in actual["recent_messages"])
             assert not reply.done()
             service.responses.put_nowait("received")
             result = await reply
@@ -94,8 +94,8 @@ def test_stopping_reply_does_not_interrupt_independent_node(tmp_path):
             service.responses.put_nowait("second response")
             result = await rt.ask_supervisor(run.id, "follow up", lambda _: None)
             assert result.chat[-1].text == "second response"
-            messages = (await service.messages.get())["最近对话"]
-            assert not any(item["内容"] == "stop" for item in messages)
+            messages = (await service.messages.get())["recent_messages"]
+            assert not any(item["content"] == "stop" for item in messages)
             assert next(line for line in result.chat if line.text == "stop").stopped
             service.finish_node.set()
             await active
@@ -132,12 +132,12 @@ def test_current_followup_keeps_its_tail_and_only_older_turns_are_shortened(tmp_
             service.responses.put_nowait("收到")
             await rt.ask_supervisor(run.id, original, lambda _: None)
             first = await service.messages.get()
-            assert first["最近对话"][-1]["内容"] == original
+            assert first["recent_messages"][-1]["content"] == original
             service.responses.put_nowait("下一问")
             await rt.ask_supervisor(run.id, "复述", lambda _: None)
             second = await service.messages.get()
-            assert len(second["最近对话"][0]["内容"]) == 1200
-            assert second["最近对话"][-1]["内容"] == "复述"
+            assert len(second["recent_messages"][0]["content"]) == 1200
+            assert second["recent_messages"][-1]["content"] == "复述"
             await rt.shutdown()
 
     asyncio.run(check())
@@ -198,7 +198,7 @@ def test_new_question_while_previous_run_is_finishing_has_own_receipt(tmp_path, 
             service.responses.put_nowait("new response")
             result = await request
             assert result.chat[-1].text == "new response"
-            assert len(service.messages.get_nowait()["最近对话"]) == 1
+            assert len(service.messages.get_nowait()["recent_messages"]) == 1
             await rt.shutdown()
 
     asyncio.run(check())

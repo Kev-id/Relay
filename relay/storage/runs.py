@@ -53,7 +53,9 @@ class Store:
             if run.team:
                 run.team.interrupt()
             else:
-                run.interrupt("服务中断，已保留完成的步骤。核对后可继续。")
+                run.interrupt(
+                    "Interrupted before completion. Finished steps were preserved; review before continuing."
+                )
             self._write(db, run)
 
     @contextmanager

@@ -179,7 +179,7 @@ def test_gate_and_rework(world, failure):
 def test_reject_overlap_and_dirty_baseline(world):
     rt, agents, key, turn, repo = world
     agents.plan["tasks"][1]["paths"] = ["1.txt"]
-    with pytest.raises(RelayError, match="交叉"):
+    with pytest.raises(RelayError, match="overlapping"):
         asyncio.run(rt.teams.talk(key, turn))
     (repo.root / "original.txt").write_text("mine")
     with pytest.raises(RelayError, match="未提交"):
@@ -261,3 +261,13 @@ def test_review_patch_completeness(world, content, complete):
     assert len(patch) <= 3600
     if complete:
         assert patch.endswith("+small\n")
+
+
+def test_team_prompts_are_english_and_require_matching_user_language():
+    for prompt in (protocol.LEAD, protocol.READ, protocol.AUTHOR, protocol.REVIEW):
+        assert "user's language" in prompt
+        assert "JSON keys" in prompt
+        assert "enum values" in prompt
+    assert '"mode":"read"' in protocol.LEAD and "`write`" in protocol.LEAD
+    assert "`approve`" in protocol.REVIEW and "`changes`" in protocol.REVIEW
+    assert "patch_complete" in protocol.REVIEW

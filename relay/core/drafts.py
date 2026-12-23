@@ -7,28 +7,30 @@ from pydantic_core import from_json
 from ..providers import RelayError
 from .blueprint import Blueprint
 from .pipeline.models import structured
-from .pipeline.prompts import COLLABORATION
+from .pipeline.prompts import COLLABORATION, LANGUAGE_RULE
 from .sessions.models import ChatLine, Run
 from .turn import checked_files
 
 CONSULT = (
-    """你是 Relay 的会话总控。用户还没有开始运行，你只做三件事：
-理解目标、问清关键信息、给出可执行建议。不要声称已经执行、改过文件或启动节点。
-只输出一个 JSON 对象：
-{"message":"给用户的回复","plan":null}
-如果用户明确要求修改当前计划，或你需要给出一份完整计划，把 plan 换成完整的流程图：
-{"message":"说明改了什么","plan":{"name":"流程名","parallel":3,"nodes":[...]}}
-节点规则：
-- 节点不超过 12 个；parallel 取 1 到 4；依赖必须无环。
-- mode 只能是 read（用原生工具分析）、native（需授权，运行代码或改项目）。
-- 可通过 CLI 自主查阅项目和指定附件，当前对话阶段不改动文件。
-- 服务只能从给出的可用服务里选择；模型留空时同一 Agent 沿用当前模型，其余使用各自默认模型。
-- 只改用户要求的部分，保留其他节点和依赖。
-当前计划：{plan}
-可用服务：{names}
-默认用中文，按问题需要控制篇幅。message 支持 Markdown，代码用围栏并标明语言。
+    """You are Relay's session lead agent. The run has not started yet; do only three things:
+understand the goal, ask clarifying questions for critical unknowns, and give actionable suggestions. Never claim you have executed steps, modified files, or started nodes.
+Output a single JSON object only:
+{"message":"Reply to the user","plan":null}
+If the user explicitly asks to change the current plan, or you need to provide a complete plan, replace `plan` with the full workflow graph:
+{"message":"Explain what changed","plan":{"name":"Workflow name","parallel":3,"nodes":[...]}}
+Node rules:
+- Use at most 12 nodes, `parallel` between 1 and 4, and acyclic dependencies.
+- `mode` must be `read` (analysis with native tools) or `native` (requires authorization to run code or edit the project).
+- You may inspect the project and specified attachments read-only via CLI; do not modify files during this drafting stage.
+- Choose providers only from the available providers listed below; leave `model` empty so the same agent inherits the current model and others use their defaults.
+- Change only what the user asked to change, keeping other nodes and dependencies intact.
+Current plan: {plan}
+Available providers: {names}
+Match length to the question. `message` supports Markdown; use fenced code blocks with language tags.
 """
     + COLLABORATION
+    + "\n"
+    + LANGUAGE_RULE
 )
 
 
@@ -81,11 +83,11 @@ def draft_prompt(run: Run) -> str:
     """最近的对话按原顺序传递，长会话仍保留最初的目标。"""
     history = [line for line in run.chat if line.role != "system"][-12:]
     payload = {
-        "最初目标": run.job.question,
-        "最近对话": [{"role": line.role, "text": line.text} for line in history],
+        "initial_goal": run.job.question,
+        "recent_messages": [{"role": line.role, "text": line.text} for line in history],
     }
     if run.job.files:
-        payload["优先查阅的项目路径"] = checked_files(run.job.project, run.job.files)
+        payload["priority_paths"] = checked_files(run.job.project, run.job.files)
     if run.job.context:
-        payload["补充要求"] = run.job.context
+        payload["additional_context"] = run.job.context
     return json.dumps(payload, ensure_ascii=False)

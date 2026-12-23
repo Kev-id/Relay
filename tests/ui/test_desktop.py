@@ -563,15 +563,15 @@ def emit(text):
                       "item": {"type": "agent_message", "text": text}}))
     print(json.dumps({"type": "turn.completed",
                       "usage": {"input_tokens": 4, "output_tokens": 2}}))
-if "会话总控" in payload:
+if "session lead agent" in payload:
     emit(json.dumps({"message": "先看项目结构，再给方案。", "plan": None},
                     ensure_ascii=False))
-elif "多 Agent 流程总控" in payload:
+elif "workflow planner" in payload:
     emit(json.dumps({"name": "导出流程", "parallel": 1, "nodes": [
         {"id": "a", "name": "实现", "target": {"provider": "fake", "model": ""},
          "instruction": "加导出", "needs": [], "mode": "read",
          "confirm": False, "when": ""}]}, ensure_ascii=False))
-elif "运行总控" in payload:
+elif "run supervisor" in payload:
     emit(json.dumps({"message": "进度正常。", "actions": []}, ensure_ascii=False))
 else:
     emit("导出已加好")
@@ -692,7 +692,7 @@ def emit(text):
                       "item": {"type": "agent_message", "text": text}}))
     print(json.dumps({"type": "turn.completed",
                       "usage": {"input_tokens": 5, "output_tokens": 2}}))
-if "运行总控" in payload:
+if "run supervisor" in payload:
     n = int(counter.read_text()) if counter.exists() else 0
     n += 1
     counter.write_text(str(n))

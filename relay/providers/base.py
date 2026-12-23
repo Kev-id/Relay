@@ -27,7 +27,7 @@ class Target(BaseModel):
 
     def prompt_for(self, system: str) -> str:
         if self.instruction:
-            return f"角色偏好：{self.instruction}\n\n{system}"
+            return f"Role preference: {self.instruction}\n\n{system}"
         return system
 
 

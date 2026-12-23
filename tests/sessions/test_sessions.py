@@ -22,17 +22,17 @@ def emit(text):
                       "item": {"type": "agent_message", "text": text}}))
     print(json.dumps({"type": "turn.completed",
                       "usage": {"input_tokens": 5, "output_tokens": 2}}))
-if "会话总控" in payload:
+if "session lead agent" in payload:
     emit(json.dumps({"message": "我先看项目结构。要连测试一起跑吗？",
                      "plan": None}, ensure_ascii=False))
-elif "多 Agent 流程总控" in payload:
+elif "workflow planner" in payload:
     plan = {"name": "修复流程", "parallel": 2, "nodes": [
         {"id": "look", "name": "排查",
          "target": {"provider": "fake", "model": ""},
          "instruction": "读代码定位问题", "needs": [],
          "mode": "read", "confirm": False, "when": ""}]}
     emit(json.dumps(plan, ensure_ascii=False))
-elif "运行总控" in payload:
+elif "run supervisor" in payload:
     emit(json.dumps({"message": "进度正常。", "actions": []}, ensure_ascii=False))
 else:
     emit("排查完成：问题在 auth.py")

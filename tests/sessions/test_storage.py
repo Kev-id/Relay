@@ -68,3 +68,16 @@ def test_rollback_does_not_advance_saved_version(tmp_path, monkeypatch):
     assert store.get(run.id).job.question == "已保存"
     store.save(run)
     assert store.get(run.id).saved_serial == before + 1
+
+
+def test_interrupted_running_session_recovers_with_english_message(tmp_path):
+    path = tmp_path / "runs.sqlite3"
+    store = Store(path)
+    run = Run(job=Job(template="draft", question="task"), status="running")
+    store.save(run)
+    recovered = Store(path).get(run.id)
+    assert recovered.status == "cancelled"
+    assert (
+        recovered.error
+        == "Interrupted before completion. Finished steps were preserved; review before continuing."
+    )

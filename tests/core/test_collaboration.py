@@ -99,7 +99,7 @@ class Simulated:
             opts["usage"](7)
         if target.provider in self.fail:
             raise RelayError("模拟服务超时")
-        if "运行总控" in system:
+        if "run supervisor" in system:
             return json.dumps({"message": "已核对", "actions": self.actions})
         return f"具体证据 {target.provider}"
 
@@ -126,7 +126,7 @@ def test_only_the_author_of_a_challenged_claim_responds(tmp_path):
     class Replay(Simulated):
         async def ask(self, target, system, user, **opts):
             answer = await super().ask(target, system, user, **opts)
-            upstream = json.loads(user).get("上游交付", {})
+            upstream = json.loads(user).get("upstream", {})
             if list(upstream) == ["idea_1"]:
                 return "质疑 A<report>" + json.dumps({"checks": [check]}) + "</report>"
             if list(upstream) == ["idea_2"]:
@@ -158,22 +158,22 @@ def test_only_the_author_of_a_challenged_claim_responds(tmp_path):
     assert run.steps["response_2"].state == "skipped"
     assert len(client.requests) == 7  # 两份方案、两次复核、一次回应、终审、总控汇报
     person, response = client.requests[4]
-    assert person == "alice" and set(response["上游交付"]) == {"idea_1", "review_2"}
-    assert response["上游交付"]["review_2"]["report"]["checks"] == [check]
+    assert person == "alice" and set(response["upstream"]) == {"idea_1", "review_2"}
+    assert response["upstream"]["review_2"]["report"]["checks"] == [check]
     decision = client.requests[5][1]
-    assert set(decision["上游交付"]) == {
+    assert set(decision["upstream"]) == {
         "idea_1",
         "idea_2",
         "review_1",
         "review_2",
         "response_1",
     }
-    assert "response_2" in decision["跳过原因"]
+    assert "response_2" in decision["skip_reasons"]
     controller = client.requests[6][1]
-    assert controller["节点"][3]["report"]["checks"] == [check]
+    assert controller["nodes"][3]["report"]["checks"] == [check]
     assert "0.967" in retrospective(run) and "0.967" in report_markdown(run)
     assert "保留名单检验" in retrospective(run)
-    assert "上游交付" not in retrospective(run)
+    assert "upstream" not in retrospective(run)
     with pytest.raises(ValueError):
         review_flow(members * 2, chair, respond=True)
 
@@ -254,7 +254,7 @@ def test_distant_evidence_keeps_source_without_cross_branch_leaks(tmp_path):
     run = asyncio.run(main())
     ctx = run.steps["end"].context
     assert "private" not in ctx and "不必跨层复制original" not in ctx
-    report = json.loads(ctx)["更早节点摘要"]["original"]
+    report = json.loads(ctx)["earlier_summaries"]["original"]
     assert report["checks"][0]["basis"] == "缺样本" and report["risks"] == ["缺少来源"]
 
 
@@ -287,7 +287,7 @@ def test_independent_answers_linear_reviews_and_final_join(tmp_path):
     assert run.wakes == 1
     assert run.tokens == 42
     requests = [
-        (person, body["上游交付"]) for person, body in client.requests if "上游交付" in body
+        (person, body["upstream"]) for person, body in client.requests if "upstream" in body
     ]
     assert requests[:2] == [("alice", {}), ("bob", {})]
     assert {name: list(payload) for name, payload in requests[2:4]} == {
@@ -377,7 +377,7 @@ def test_retry_failed_branch_with_different_service_retains_attempts(tmp_path):
     assert outputs(run)[-1].previous
     md = report_markdown(run)
     assert "具体证据 backup" in md and "模拟服务超时" not in md
-    assert "上游交付" not in md
+    assert "upstream" not in md
     with ZipFile(BytesIO(bundle(run))) as zf:
         assert zf.read("report.md").decode() == md
     new = rt.fork(run.id)
