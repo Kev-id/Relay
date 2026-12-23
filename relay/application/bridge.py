@@ -14,6 +14,8 @@ from ..core.artifacts import bundle
 from ..core.deliverables import Deliverable, pack_delivery
 from ..core.runtime import Runtime
 from ..core.sessions.models import MAX_WAKES, Job, Run, Supervision
+from ..core.team.changes import inspect_changes as _inspect_changes
+from ..core.team.changes import read_diff as _read_diff
 from ..core.turn import Turn, TurnStage
 from ..errors import Fault
 from ..model_catalog import refresh_models
@@ -211,6 +213,31 @@ class Bridge(QObject):
             return self.runtime.teams.control(run_id, revision, action, numbers, target)
 
         return self.call("team_action", execute())
+
+    def inspect_changes(self, project: str | None, run: Run | None) -> int:
+        snapshot = run.model_copy(deep=True) if isinstance(run, Run) else None
+        return self.call(
+            "inspect_changes",
+            asyncio.to_thread(_inspect_changes, project, snapshot),
+        )
+
+    def file_diff(
+        self,
+        project: str,
+        file_path: str = "",
+        commit: str | None = None,
+        base: str | None = None,
+    ) -> int:
+        return self.call(
+            "file_diff",
+            asyncio.to_thread(
+                _read_diff,
+                project,
+                file_path=file_path,
+                commit=commit,
+                base=base,
+            ),
+        )
 
     def submit_turn(self, run_id: str, turn: Turn) -> int:
         """progress 与结果共用请求编号，切会话后也能路由到原请求。"""

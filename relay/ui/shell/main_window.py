@@ -23,10 +23,12 @@ from ...core.sessions.models import Run
 from ...providers import Backend, RelayError
 from ...storage.runs import Store
 from .. import theme
+from ..changes import ChangesView
 from ..node import NodeDetailPage, NodePanel
 from ..session.commands import CommandMenu
 from ..session.inspiration import open_inspiration
 from .active import ActiveSession
+from .controllers.changes import ChangesController
 from .controllers.chat import ChatController
 from .controllers.history import HistoryController
 from .controllers.models import ModelController
@@ -158,6 +160,14 @@ class MainWindow(QMainWindow):
             self.chat,
             self.history,
         )
+        self.changes_view = ChangesView()
+        self.session_view.attach_changes(self.changes_view)
+        self.changes = ChangesController(
+            self.active,
+            self.requests,
+            self.changes_view,
+            self,
+        )
         self.templates = TemplateController(
             self,
             self.active,
@@ -196,11 +206,19 @@ class MainWindow(QMainWindow):
         self.models.save_requested.connect(self.chat.schedule_save)
         self.models.retry_started.connect(self.chat.track)
         self.workspace.project_requested.connect(self.session.new_session_in)
+        self.workspace.project_changed.connect(self.changes.reset)
         self.workspace.new_requested.connect(self.session.new_session)
         self.workspace.undo_finished.connect(
             lambda owner, project, ok, payload: self.runs.undone(
                 ok, payload, owner=owner, project=project
             )
+        )
+        self.changes.open_project_requested.connect(self.workspace.choose_workspace)
+        self.changes.open_board_requested.connect(lambda: self.show_board(True))
+        self.changes.open_file_requested.connect(self.workspace.open_file)
+        self.changes.revert_file_requested.connect(self.workspace.revert_one)
+        self.changes.team_action_requested.connect(
+            lambda rev, act, nums: self.team.control_team(rev, act, nums, None)
         )
 
     def _focus_node(self, key: str):
@@ -268,7 +286,7 @@ class MainWindow(QMainWindow):
         self.session_view.retry_requested.connect(self.runs.retry_run)
         self.session_view.template_requested.connect(self.templates.template_menu)
         self.session_view.stop_requested.connect(self.runs.stop_run)
-        self.session_view.mode_changed.connect(self.show_board)
+        self.session_view.view_changed.connect(self._switch_view)
         self.session_view.more_menu_requested.connect(self._more_menu)
         self.session_view.workspace_menu_requested.connect(self.workspace.workspace_menu)
 
@@ -324,6 +342,8 @@ class MainWindow(QMainWindow):
             self.file_tree.set_root(self.active.project)
         self.active.serial = -1
         self.poll()
+        if self.session_view.changes_mode.isChecked():
+            self.changes.refresh()
         self.statusBar().showMessage(self.tr("Refreshed"), 2000)
 
     # —— 工作区 ——
@@ -376,6 +396,7 @@ class MainWindow(QMainWindow):
     def activate_session(self, run: Run | None):
         self.team.keep_edits()
         self.models.close_menu()
+        self.changes.reset()
         if run:
             self.team.select_mode(run.team is not None)
         self.active.select(run)
@@ -485,6 +506,8 @@ class MainWindow(QMainWindow):
                     except OSError:
                         pass
         self.update_head()
+        if self.session_view.changes_mode.isChecked():
+            self.changes.refresh()
 
     def update_head(self):
         self.session_view.set_run(
@@ -553,17 +576,35 @@ class MainWindow(QMainWindow):
         else:
             self.stack.setCurrentIndex(SESSION)
 
+    def _switch_view(self, index: int):
+        if index == 2:
+            self.show_changes(True)
+        else:
+            self.show_board(index == 1)
+
     def show_board(self, on: bool):
         if on and not (self.active.run and (self.active.run.job.flow or self.active.run.team)):
             return
         if self.stack.currentIndex() == DETAIL:
             self.close_detail()
+        self.changes.set_visible(False)
         self.session_view.show_board(on)
         if on and self.active.run and self.active.run.team:
             self.team.refresh_board()
         elif on and self.active.run:
             self.board.set_run(self.active.run)
             self.board.select(self.active.selected)
+        elif not on:
+            self.team.sync_team()
+
+    def show_changes(self, on: bool):
+        if not on:
+            self.show_board(False)
+            return
+        if self.stack.currentIndex() == DETAIL:
+            self.close_detail()
+        self.session_view.show_changes(True)
+        self.changes.set_visible(True)
 
     def quote_text(self, text: str):
         edit = self.composer.input
@@ -707,6 +748,7 @@ class MainWindow(QMainWindow):
         self.active.remember("splitter", self.splitter.sizes())
         self.active.remember("geometry", [self.x(), self.y(), self.width(), self.height()])
         self.models.close_menu()
+        self.changes.cancel_pending()
         self.requests.close()
         super().closeEvent(event)
 

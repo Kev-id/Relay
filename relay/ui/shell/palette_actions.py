@@ -141,6 +141,14 @@ def action_specs(window: "MainWindow") -> list[ActionSpec]:
             palette_icon="message-circle",
         ),
         ActionSpec(
+            callback=lambda: window.show_changes(True),
+            action_text=QT_TRANSLATE_NOOP("MainWindow", "Changes"),
+            shortcut="Ctrl+3",
+            palette_text=QT_TRANSLATE_NOOP("PaletteActions", "Changes / Worktrees"),
+            keywords="变更 差异 工作树 分支 changes diff worktree git",
+            palette_icon="git-branch",
+        ),
+        ActionSpec(
             callback=window.runs.compare_results,
             action_text=QT_TRANSLATE_NOOP("MainWindow", "Compare results…"),
             shortcut="Ctrl+Shift+O",
@@ -395,6 +403,12 @@ def quick_commands(window: "MainWindow") -> list[tuple[str, str, str, Callable[[
             )
     actions.extend(
         [
+            (
+                "changes",
+                QCoreApplication.translate("SessionActions", "View changes and worktrees"),
+                "git-branch",
+                lambda: window.show_changes(True),
+            ),
             (
                 "new",
                 QCoreApplication.translate("SessionActions", "New chat"),
