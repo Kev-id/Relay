@@ -71,7 +71,7 @@ def test_launcher_reports_missing_version_instead_of_opening_older_build(tmp_pat
     (tmp_path / "dist").mkdir()
     (tmp_path / "dist" / "Relay-0.10.exe").touch()
     result = subprocess.run(
-        ["cmd.exe", "/d", "/c", "start-relay.cmd", "self-test"],
+        ["cmd.exe", "/d", "/c", str(tmp_path / "start-relay.cmd"), "self-test"],
         cwd=tmp_path,
         capture_output=True,
         timeout=10,

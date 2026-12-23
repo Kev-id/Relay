@@ -10,7 +10,7 @@ Before upgrading, close the old window and back up `dist\.relay`. This folder co
 
 ## 中文说明
 
-解压 `Relay-0.11.0-win64.zip` 到可写目录，双击 `start-relay.cmd`。GitHub 自动生成的 Source code 压缩包不含可执行文件。首次使用先在本机安装并登录至少一个支持的 CLI。
+解压 `Relay-0.12.0-win64.zip` 到可写目录，双击 `start-relay.cmd`。GitHub 自动生成的 Source code 压缩包不含可执行文件。首次使用先在本机安装并登录至少一个支持的 CLI。
 
 - 自由协作可直接点名 CLI，或从「任务指派」输入初稿。总控给出分工后，你可以修改提示词、模型、思考强度和权限。
 - CLI 状态板展示成员当前动作。开发任务使用独立 Git 工作树和针对具体提交的审查，集成分支由你决定何时合并。
