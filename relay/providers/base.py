@@ -91,7 +91,7 @@ def cli_command(kind: str) -> list[str]:
 
 def unavailable(backend: Backend) -> str:
     if not cli_command(backend.kind):
-        return f"未找到 {backend.label} 可执行文件"
+        return f"Could not find the {backend.label} executable"
     return ""
 
 

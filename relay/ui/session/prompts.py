@@ -142,7 +142,7 @@ class PromptLibrary(QDialog):
         if not ok:
             return
         title, _, category = label.partition("·")
-        prompts.add_prompt(title.strip() or "提示词", self.current, category.strip())
+        prompts.add_prompt(title.strip() or self.tr("Prompt"), self.current, category.strip())
         self._reload()
 
     def _delete(self):

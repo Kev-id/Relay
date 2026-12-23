@@ -12,263 +12,268 @@
 <context>
     <name>BlueprintDialog</name>
     <message>
-        <location filename="../../ui/node/editor.py" line="114"/>
+        <location filename="../../ui/node/editor.py" line="51"/>
+        <source>Describe what this node should do.</source>
+        <translation>描述这个节点要完成的工作。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/node/editor.py" line="116"/>
         <source>Edit workflow</source>
         <translation>编辑工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="124"/>
+        <location filename="../../ui/node/editor.py" line="126"/>
         <source>Workflow name</source>
         <translation>工作流名称</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="126"/>
+        <location filename="../../ui/node/editor.py" line="128"/>
         <source>Parallel</source>
         <translation>并行数</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="132"/>
+        <location filename="../../ui/node/editor.py" line="134"/>
         <source>New</source>
         <translation>新建</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="135"/>
+        <location filename="../../ui/node/editor.py" line="137"/>
         <source>Duplicate</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="138"/>
+        <location filename="../../ui/node/editor.py" line="140"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="169"/>
+        <location filename="../../ui/node/editor.py" line="171"/>
         <source>Leave empty for the service default model</source>
         <translation>留空使用服务默认模型</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="177"/>
+        <location filename="../../ui/node/editor.py" line="179"/>
         <source>Pause when done and wait for confirmation</source>
         <translation>完成后暂停，等待确认</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="183"/>
+        <location filename="../../ui/node/editor.py" line="185"/>
         <source>Run only when upstream output contains this text; leave empty to always run</source>
         <translation>仅当上游输出包含这段文字时执行，留空则始终执行</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="203"/>
+        <location filename="../../ui/node/editor.py" line="205"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="204"/>
+        <location filename="../../ui/node/editor.py" line="206"/>
         <source>Service</source>
         <translation>服务</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="207"/>
+        <location filename="../../ui/node/editor.py" line="209"/>
         <source>Reasoning effort</source>
         <translation>思考深度</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="209"/>
+        <location filename="../../ui/node/editor.py" line="211"/>
         <source>Model</source>
         <translation>模型</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="210"/>
+        <location filename="../../ui/node/editor.py" line="212"/>
         <source>Role focus</source>
         <translation>角色侧重</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="211"/>
+        <location filename="../../ui/node/editor.py" line="213"/>
         <source>Instruction</source>
         <translation>指令</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="212"/>
+        <location filename="../../ui/node/editor.py" line="214"/>
         <source>Permissions</source>
         <translation>权限</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="213"/>
+        <location filename="../../ui/node/editor.py" line="215"/>
         <source>Dependencies</source>
         <translation>依赖</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="217"/>
+        <location filename="../../ui/node/editor.py" line="219"/>
         <source>Condition</source>
         <translation>条件</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="218"/>
+        <location filename="../../ui/node/editor.py" line="220"/>
         <source>Confirmation</source>
         <translation>确认</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="221"/>
+        <location filename="../../ui/node/editor.py" line="223"/>
         <source>Retries</source>
         <translation>重试次数</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="224"/>
+        <location filename="../../ui/node/editor.py" line="226"/>
         <source>Timeout</source>
         <translation>超时</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="232"/>
+        <location filename="../../ui/node/editor.py" line="234"/>
         <source>During analysis the agent works in the project with native read-only or plan mode. Execute nodes need approval each time and may modify the project and run commands. Actual permissions depend on the CLI.</source>
         <translation>分析时，智能体使用原生只读或计划模式访问项目。执行节点每次都需要授权，可能修改项目并运行命令。实际权限由 CLI 决定。</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="256"/>
+        <location filename="../../ui/node/editor.py" line="258"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="259"/>
+        <location filename="../../ui/node/editor.py" line="261"/>
         <source>Export</source>
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="262"/>
+        <location filename="../../ui/node/editor.py" line="264"/>
         <source>Save as template</source>
         <translation>另存为模板</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="265"/>
+        <location filename="../../ui/node/editor.py" line="267"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="268"/>
+        <location filename="../../ui/node/editor.py" line="270"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="299"/>
+        <location filename="../../ui/node/editor.py" line="301"/>
         <source>Analysis</source>
         <translation>分析</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="300"/>
+        <location filename="../../ui/node/editor.py" line="302"/>
         <source>Execute</source>
         <translation>执行</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="302"/>
+        <location filename="../../ui/node/editor.py" line="304"/>
         <source> · Confirm</source>
         <translation> · 需确认</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="341"/>
+        <location filename="../../ui/node/editor.py" line="343"/>
         <source>Native execution needs a new approval after a failure</source>
         <translation>原生执行失败后需要重新授权</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="343"/>
+        <location filename="../../ui/node/editor.py" line="345"/>
         <source>Automatic retries after an error</source>
         <translation>出错后自动重试次数</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="354"/>
+        <location filename="../../ui/node/editor.py" line="356"/>
         <source>Not configured</source>
         <translation>未配置</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="379"/>
+        <location filename="../../ui/node/editor.py" line="381"/>
         <source>Text condition</source>
         <translation>文本条件</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="383"/>
+        <location filename="../../ui/node/editor.py" line="385"/>
         <source>Challenge response · </source>
         <translation>回应质疑 · </translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="388"/>
+        <location filename="../../ui/node/editor.py" line="390"/>
         <source>Missing review · </source>
         <translation>缺少复核 · </translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="434"/>
+        <location filename="../../ui/node/editor.py" line="436"/>
         <source>Node limit reached</source>
         <translation>已达节点上限</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="435"/>
+        <location filename="../../ui/node/editor.py" line="437"/>
         <source>A run allows at most {} nodes; merge or remove some first.</source>
         <translation>每次运行最多允许 {} 个节点，请先合并或删除部分节点。</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="452"/>
+        <location filename="../../ui/node/editor.py" line="454"/>
         <source> copy</source>
         <translation> 副本</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="472"/>
+        <location filename="../../ui/node/editor.py" line="474"/>
         <source>Import workflow</source>
         <translation>导入工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="473"/>
-        <location filename="../../ui/node/editor.py" line="499"/>
+        <location filename="../../ui/node/editor.py" line="475"/>
+        <location filename="../../ui/node/editor.py" line="501"/>
         <source>Workflow JSON (*.json)</source>
         <translation>工作流 JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="479"/>
+        <location filename="../../ui/node/editor.py" line="481"/>
         <source>Import failed</source>
         <translation>导入失败</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="489"/>
+        <location filename="../../ui/node/editor.py" line="491"/>
         <source>Imported {}</source>
         <translation>已导入 {}</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="497"/>
+        <location filename="../../ui/node/editor.py" line="499"/>
         <source>Export workflow</source>
         <translation>导出工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="509"/>
+        <location filename="../../ui/node/editor.py" line="511"/>
         <source>Export failed</source>
         <translation>导出失败</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="511"/>
+        <location filename="../../ui/node/editor.py" line="513"/>
         <source>Exported </source>
         <translation>已导出 </translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="518"/>
+        <location filename="../../ui/node/editor.py" line="520"/>
         <source>Saved template · {}</source>
         <translation>已保存模板 · {}</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="525"/>
+        <location filename="../../ui/node/editor.py" line="527"/>
         <source>Empty workflow</source>
         <translation>空工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="526"/>
+        <location filename="../../ui/node/editor.py" line="528"/>
         <source>At least one node is required.</source>
         <translation>至少需要一个节点。</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="531"/>
+        <location filename="../../ui/node/editor.py" line="533"/>
         <source>Custom workflow</source>
         <translation>自定义工作流</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="540"/>
+        <location filename="../../ui/node/editor.py" line="542"/>
         <source>Incomplete workflow</source>
         <translation>工作流不完整</translation>
     </message>
     <message>
-        <location filename="../../ui/node/editor.py" line="543"/>
+        <location filename="../../ui/node/editor.py" line="545"/>
         <source>Complete the required fields before saving</source>
         <translation>请先填写必填项再保存</translation>
     </message>
@@ -1876,20 +1881,53 @@ Ctrl+Shift+E 选择交付内容 · Ctrl+E 导出完整记录
     </message>
 </context>
 <context>
+    <name>ModelCatalog</name>
+    <message>
+        <location filename="../../model_catalog.py" line="72"/>
+        <source>Codex local list</source>
+        <translation>Codex 本机列表</translation>
+    </message>
+    <message>
+        <location filename="../../model_catalog.py" line="76"/>
+        <source>Last available Codex list</source>
+        <translation>上次可用的 Codex 列表</translation>
+    </message>
+    <message>
+        <location filename="../../model_catalog.py" line="81"/>
+        <source>No model list found. Sign in to Codex and view models first.</source>
+        <translation>未找到列表，请先在 Codex 中登录并查看模型</translation>
+    </message>
+    <message>
+        <location filename="../../model_catalog.py" line="86"/>
+        <source>Last fetched list</source>
+        <translation>上次刷新结果</translation>
+    </message>
+    <message>
+        <location filename="../../model_catalog.py" line="94"/>
+        <source>Preset suggestions; actual access depends on the service</source>
+        <translation>预设候选，实际权限以服务为准</translation>
+    </message>
+    <message>
+        <location filename="../../model_catalog.py" line="96"/>
+        <source>Fetch to load the service model list</source>
+        <translation>刷新可读取服务列表</translation>
+    </message>
+</context>
+<context>
     <name>ModelChoice</name>
     <message>
-        <location filename="../../ui/settings/model_choice.py" line="20"/>
+        <location filename="../../ui/settings/model_choice.py" line="21"/>
         <source>Default model or type an ID</source>
         <translation>默认模型或输入 ID</translation>
     </message>
     <message>
-        <location filename="../../ui/settings/model_choice.py" line="29"/>
-        <location filename="../../ui/settings/model_choice.py" line="41"/>
+        <location filename="../../ui/settings/model_choice.py" line="30"/>
+        <location filename="../../ui/settings/model_choice.py" line="43"/>
         <source>Default</source>
         <translation>默认</translation>
     </message>
     <message>
-        <location filename="../../ui/settings/model_choice.py" line="36"/>
+        <location filename="../../ui/settings/model_choice.py" line="37"/>
         <source>Type an ID directly, or leave empty for the service default.</source>
         <translation>直接输入 ID，或留空使用服务默认值。</translation>
     </message>
@@ -3049,6 +3087,14 @@ It may modify files, use native tools or run commands; actual permissions are de
     </message>
 </context>
 <context>
+    <name>ProgressRow</name>
+    <message>
+        <location filename="../../ui/widgets/common.py" line="173"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
     <name>PromptLibrary</name>
     <message>
         <location filename="../../ui/session/prompts.py" line="32"/>
@@ -3096,6 +3142,11 @@ Write a prompt you reuse in the input box, then click &quot;Save current input&q
         <location filename="../../ui/session/prompts.py" line="139"/>
         <source>Title (use &quot;title · category&quot;); the content comes from the input box</source>
         <translation>标题（可用「标题 · 分类」），内容来自输入框</translation>
+    </message>
+    <message>
+        <location filename="../../ui/session/prompts.py" line="145"/>
+        <source>Prompt</source>
+        <translation>提示词</translation>
     </message>
 </context>
 <context>
@@ -3444,9 +3495,69 @@ Write a prompt you reuse in the input box, then click &quot;Save current input&q
         <translation>当前状态不能发送消息</translation>
     </message>
     <message>
-        <location filename="../../errors.py" line="105"/>
+        <location filename="../../errors.py" line="103"/>
         <source>Switch models only for a failed or stopped workflow</source>
         <translation>只能为失败或已停止的工作流更换模型</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="107"/>
+        <source>Context exceeds the Windows command-line limit. Shorten upstream output or choose an agent that supports stdin.</source>
+        <translation>上下文超过 Windows 命令行长度，请缩短上游交付或选择支持标准输入的 Agent</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="108"/>
+        <source>{} returned an invalid event</source>
+        <translation>{} 返回了无效事件</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="109"/>
+        <source>{} failed · {}</source>
+        <translation>{} 执行失败 · {}</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="112"/>
+        <source>Did not receive a completion event from {}</source>
+        <translation>没有收到 {} 的完成事件</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="113"/>
+        <source>Could not run {}: insufficient disk space</source>
+        <translation>无法运行 {}，磁盘空间不足</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="116"/>
+        <source>Could not run {}. Check the executable and working directory.</source>
+        <translation>无法运行 {}，请检查程序和工作目录</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="119"/>
+        <source>Could not find {}. Install and sign in first.</source>
+        <translation>未找到 {}，请先安装并登录</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="122"/>
+        <source>Timed out reading the {} model list. Check sign-in and network.</source>
+        <translation>读取 {} 列表超时，请检查登录和网络</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="125"/>
+        <source>{} models did not succeed. Check sign-in and connection.</source>
+        <translation>{} models 未成功，请检查登录和连接</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="129"/>
+        <source>The local Codex model list is empty. Check disk space and sign-in. Kept the previous list.</source>
+        <translation>Codex 本机列表为空，请检查磁盘空间和登录状态。已保留上次的列表</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="132"/>
+        <source>This CLI supports model aliases or manually entered model IDs</source>
+        <translation>该 CLI 可使用模型别名或手动输入 ID</translation>
+    </message>
+    <message>
+        <location filename="../../errors.py" line="137"/>
+        <source>The service returned no usable model IDs. Kept the previous list.</source>
+        <translation>服务没有返回可用的模型 ID，已保留原列表</translation>
     </message>
 </context>
 <context>
@@ -5828,6 +5939,11 @@ Read-only analysis; no files are modified.</source>
         <location filename="../../ui/session/presets.py" line="50"/>
         <source>Could not save the template</source>
         <translation>保存模板失败</translation>
+    </message>
+    <message>
+        <location filename="../../config.py" line="159"/>
+        <source>Template filename conflicts with another template. Choose a different name.</source>
+        <translation>模板文件名与其他模板冲突，请更改名称</translation>
     </message>
 </context>
 <context>

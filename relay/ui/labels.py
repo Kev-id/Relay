@@ -85,3 +85,8 @@ def unavailable(backend: Backend) -> str:
     if cli_unavailable(backend):
         return fault_text(Fault.MISSING_CLI, backend.label)
     return ""
+
+
+def catalog_source(source: str) -> str:
+    """Localize model catalog source hints at the presentation boundary."""
+    return QCoreApplication.translate("ModelCatalog", source) if source else ""

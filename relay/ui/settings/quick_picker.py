@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from ...model_catalog import REFRESHABLE, catalogue
 from ...providers import Backend, Target
 from .. import theme
-from ..labels import unavailable
+from ..labels import catalog_source, unavailable
 from ..widgets.flyout import Flyout
 from ..widgets.motion import ActionButton
 
@@ -284,7 +284,7 @@ class ModelMenu(Flyout):
             self._note(
                 self.tr("List returned by the service")
                 if self.provider in self.remote
-                else self.known[self.provider][1]
+                else catalog_source(self.known[self.provider][1])
             )
         else:
             self.note.hide()

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from . import ROOT
 from .core.blueprint import Blueprint
+from .errors import QT_TRANSLATE_NOOP
 from .storage.json_files import read_json, write_json
 
 
@@ -150,7 +151,12 @@ def save_preset(blueprint: Blueprint) -> Path:
         # 文件名经过 Windows 路径字符替换，两个不同名称可能映射到同一个文件。
         previous = Blueprint.model_validate_json(file.read_bytes())
         if previous.name != blueprint.name:
-            raise ValueError("模板文件名与其他模板冲突，请更改名称")
+            raise ValueError(
+                QT_TRANSLATE_NOOP(
+                    "presets",
+                    "Template filename conflicts with another template. Choose a different name.",
+                )
+            )
     return _write(str(file.relative_to(data_dir())), blueprint.model_dump())
 
 

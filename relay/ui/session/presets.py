@@ -48,7 +48,7 @@ def save_template(parent, flow: Blueprint) -> bool:
         QMessageBox.warning(
             parent,
             QCoreApplication.translate("presets", "Could not save the template"),
-            str(exc),
+            QCoreApplication.translate("presets", str(exc)),
         )
         return False
     return True

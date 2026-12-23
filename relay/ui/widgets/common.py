@@ -170,7 +170,7 @@ class ProgressRow(QWidget):
         self.label.setStyleSheet(f"color: {theme.TEXT2}; font-size: {theme.SMALL}px;")
         self.clock = QLabel("0s")
         self.clock.setStyleSheet(f"color: {theme.DIM}; font-size: {theme.TINY}px;")
-        self.cancel_button = QPushButton("取消")
+        self.cancel_button = QPushButton(self.tr("Cancel"))
         self.cancel_button.setObjectName("Ghost")
         self.cancel_button.setStyleSheet(f"font-size: {theme.TINY}px; padding: 3px 9px;")
         theme.set_icon(self.cancel_button, "x", theme.MUTED, 13)

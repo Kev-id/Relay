@@ -31,7 +31,7 @@ def test_opencode_collects_tokens_and_reports_only_last_turn():
     ]:
         stream.receive({"type": tag, "part": part})
     assert stream.result() == "done" and sum(tokens) == 19
-    assert log == ["opencode · 正在使用 read"]
+    assert log == ["opencode · using read"]
 
 
 def test_claude_tools_are_not_part_of_the_answer():
@@ -49,7 +49,7 @@ def test_claude_tools_are_not_part_of_the_answer():
         }
     )
     stream.receive({"type": "result", "subtype": "success", "result": "done"})
-    assert log == ["claude · 正在使用 Bash"]
+    assert log == ["claude · using Bash"]
     assert preview == ["progress", "done"] and stream.result() == "done"
 
 

@@ -23,7 +23,7 @@ from ... import ROOT
 from ...model_catalog import REFRESHABLE, catalogue
 from ...providers import Backend
 from .. import theme
-from ..labels import unavailable
+from ..labels import catalog_source, unavailable
 from ..widgets.common import ProgressRow, section
 
 KINDS = [
@@ -299,7 +299,7 @@ class ModelsDialog(QDialog):
             names, source = catalogue(backend)
             self.model.addItems(names)
             self.model.setCurrentText("")
-            self.model.setToolTip(source)
+            self.model.setToolTip(catalog_source(source))
             self._show_state(backend.model_dump())
             self.model.lineEdit().setPlaceholderText(
                 self.tr("provider/model, or empty for the default")

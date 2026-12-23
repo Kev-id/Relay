@@ -4,6 +4,7 @@ from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QCompleter
 
 from ...model_catalog import catalogue, valid_ids
+from ..labels import catalog_source
 
 
 class ModelChoice(QComboBox):
@@ -32,7 +33,8 @@ class ModelChoice(QComboBox):
             self.setEditText(current)
         self.setToolTip(
             "{}\n{}".format(
-                source, self.tr("Type an ID directly, or leave empty for the service default.")
+                catalog_source(source),
+                self.tr("Type an ID directly, or leave empty for the service default."),
             )
         )
 

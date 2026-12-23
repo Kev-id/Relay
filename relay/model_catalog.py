@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import config
+from .errors import QT_TRANSLATE_NOOP, Fault
 from .providers import Backend, RelayError, Target, cli_command, stop_process
 
 REFRESHABLE = {"codex", "agy", "opencode"}
@@ -67,20 +68,32 @@ def catalogue(backend: Backend | None) -> tuple[list[str], str]:
         return [], ""
     if backend.kind == "codex":
         ids = codex_models()
-        source = "Codex 本机列表"
+        source = QT_TRANSLATE_NOOP("ModelCatalog", "Codex local list")
         if not ids:
             ids = config.cached_models("codex")
             source = (
-                "上次可用的 Codex 列表" if ids else "未找到列表，请先在 Codex 中登录并查看模型"
+                QT_TRANSLATE_NOOP("ModelCatalog", "Last available Codex list")
+                if ids
+                else QT_TRANSLATE_NOOP(
+                    "ModelCatalog",
+                    "No model list found. Sign in to Codex and view models first.",
+                )
             )
     else:
         ids = config.cached_models(backend.kind)
         if ids:
-            source = "上次刷新结果"
+            source = QT_TRANSLATE_NOOP("ModelCatalog", "Last fetched list")
         else:
             kind = backend.kind
             ids = SUGGESTIONS.get(kind, ())
-            source = "预设候选，实际权限以服务为准" if ids else "刷新可读取服务列表"
+            source = (
+                QT_TRANSLATE_NOOP(
+                    "ModelCatalog",
+                    "Preset suggestions; actual access depends on the service",
+                )
+                if ids
+                else QT_TRANSLATE_NOOP("ModelCatalog", "Fetch to load the service model list")
+            )
     return valid_ids([backend.model, *ids]), source
 
 
@@ -99,7 +112,7 @@ def parse_agy(text):
 async def _cli_models(kind):
     command = cli_command(kind)
     if not command:
-        raise RelayError(f"未找到 {kind}，请先安装并登录")
+        raise RelayError(Fault.CLI_NOT_INSTALLED, kind)
     with tempfile.TemporaryDirectory(prefix="relay-catalog-") as folder:
         process = await asyncio.create_subprocess_exec(
             *command,
@@ -115,12 +128,12 @@ async def _cli_models(kind):
             async with asyncio.timeout(25):
                 output, errors = await process.communicate()
         except TimeoutError as exc:
-            raise RelayError(f"读取 {kind} 列表超时，请检查登录和网络") from exc
+            raise RelayError(Fault.CATALOG_TIMEOUT, kind) from exc
         finally:
             if process.returncode is None:
                 await stop_process(process)
     if process.returncode:
-        raise RelayError(f"{kind} models 未成功，请检查登录和连接")
+        raise RelayError(Fault.CATALOG_FAILED, kind)
     if kind == "opencode":
         return parse_opencode(output.decode("utf-8", errors="replace"))
     return parse_agy(output.decode("utf-8", errors="replace")) or parse_agy(
@@ -137,13 +150,13 @@ async def refresh_models(backend: Backend):
     if backend.kind == "codex":
         names = await asyncio.to_thread(codex_models)
         if not names:
-            raise RelayError("Codex 本机列表为空，请检查磁盘空间和登录状态。已保留上次的列表")
+            raise RelayError(Fault.CODEX_CATALOG_EMPTY)
     elif backend.kind in {"agy", "opencode"}:
         names = await _cli_models(backend.kind)
     else:
-        raise RelayError("该 CLI 可使用模型别名或手动输入 ID")
+        raise RelayError(Fault.CATALOG_UNSUPPORTED)
     if not names:
-        raise RelayError("服务没有返回可用的模型 ID，已保留原列表")
+        raise RelayError(Fault.CATALOG_EMPTY)
     try:
         config.cache_models(backend.kind, names)
     except OSError:

@@ -100,6 +100,38 @@ class Fault(Enum):
     CANNOT_RETRY = QT_TRANSLATE_NOOP(
         "RelayError", "Switch models only for a failed or stopped workflow"
     )
+    COMMAND_TOO_LONG = QT_TRANSLATE_NOOP(
+        "RelayError",
+        "Context exceeds the Windows command-line limit. Shorten upstream output or choose an agent that supports stdin.",
+    )
+    INVALID_EVENT = QT_TRANSLATE_NOOP("RelayError", "{} returned an invalid event")
+    CLI_FAILED = QT_TRANSLATE_NOOP("RelayError", "{} failed · {}")
+    INCOMPLETE_STREAM = QT_TRANSLATE_NOOP(
+        "RelayError", "Did not receive a completion event from {}"
+    )
+    DISK_FULL = QT_TRANSLATE_NOOP("RelayError", "Could not run {}: insufficient disk space")
+    LAUNCH_FAILED = QT_TRANSLATE_NOOP(
+        "RelayError", "Could not run {}. Check the executable and working directory."
+    )
+    CLI_NOT_INSTALLED = QT_TRANSLATE_NOOP(
+        "RelayError", "Could not find {}. Install and sign in first."
+    )
+    CATALOG_TIMEOUT = QT_TRANSLATE_NOOP(
+        "RelayError", "Timed out reading the {} model list. Check sign-in and network."
+    )
+    CATALOG_FAILED = QT_TRANSLATE_NOOP(
+        "RelayError", "{} models did not succeed. Check sign-in and connection."
+    )
+    CODEX_CATALOG_EMPTY = QT_TRANSLATE_NOOP(
+        "RelayError",
+        "The local Codex model list is empty. Check disk space and sign-in. Kept the previous list.",
+    )
+    CATALOG_UNSUPPORTED = QT_TRANSLATE_NOOP(
+        "RelayError", "This CLI supports model aliases or manually entered model IDs"
+    )
+    CATALOG_EMPTY = QT_TRANSLATE_NOOP(
+        "RelayError", "The service returned no usable model IDs. Kept the previous list."
+    )
 
 
 class RelayError(Exception):
