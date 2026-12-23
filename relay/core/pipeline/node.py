@@ -141,35 +141,35 @@ class NodeMixin:
                     entry[key] = report[key]
             earlier[item.id] = entry
         context = {
-            "任务": job.question,
-            "共享资料": job.context,
-            "上游交付": upstream,
-            "用户补充": self.run.notes.get(node.id, ""),
+            "task": job.question,
+            "shared_context": job.context,
+            "upstream": upstream,
+            "user_notes": self.run.notes.get(node.id, ""),
         }
         if earlier:
-            context["更早节点摘要"] = earlier
+            context["earlier_summaries"] = earlier
         touched = sorted(
             {change.path for item in ancestors for change in step_by_id[item.id].changes}
         )
         if touched:
-            context["已改动文件"] = touched[:120]
+            context["modified_files"] = touched[:120]
         if job.attachment:
-            context["附件"] = job.attachment
+            context["attachment"] = job.attachment
         last = next((s for s in reversed(self.run.previous.get(node.id, ())) if s.text), None)
         if last:
-            context["上次结果"] = last.text[:12000]
+            context["previous_output"] = last.text[:12000]
         missing = {
             item.id: item.name
             for item in direct
             if item.id in step_by_id and step_by_id[item.id].state == "skipped"
         }
         if missing:
-            context["已跳过的上游（无可用结果）"] = missing
+            context["skipped_upstream"] = missing
             reasons = {key: step_by_id[key].reason for key in missing if step_by_id[key].reason}
             if reasons:
-                context["跳过原因"] = reasons
+                context["skip_reasons"] = reasons
         if job.files:
-            context["优先查阅的项目路径"] = checked_files(job.project, job.files)
+            context["priority_paths"] = checked_files(job.project, job.files)
 
         writable = node.mode == "native"
         rules = NATIVE if writable else READ

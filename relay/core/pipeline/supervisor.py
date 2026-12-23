@@ -213,9 +213,9 @@ class SupervisorMixin:
         if step:
             self.run.previous.setdefault(node.id, []).append(self.run.steps.pop(node.id))
         old = self.run.notes.get(node.id, "")
-        self.run.notes[node.id] = "\n".join(filter(None, (old, "总控要求：" + feedback)))[
-            -8000:
-        ]
+        self.run.notes[node.id] = "\n".join(
+            filter(None, (old, "Supervisor request: " + feedback))
+        )[-8000:]
         for key in descendants:
             other = self.run.steps.get(key)
             if other and other.state != "closed":
@@ -237,7 +237,7 @@ class SupervisorMixin:
         if not step.question:
             raise RelayError("这是人工确认节点，请由用户确认")
         self.run.notes[node.id] = "\n".join(
-            filter(None, (self.run.notes.get(node.id, ""), "总控回答：" + answer))
+            filter(None, (self.run.notes.get(node.id, ""), "Supervisor answer: " + answer))
         )[-8000:]
         self.run.previous.setdefault(node.id, []).append(self.run.steps.pop(node.id))
         return f"回答节点「{node.name}」"
@@ -258,7 +258,7 @@ class SupervisorMixin:
                 pending -= 1
             if current or len(history) < 8:
                 history.append(
-                    {"角色": line.role, "内容": line.text if current else line.text[:1200]}
+                    {"role": line.role, "content": line.text if current else line.text[:1200]}
                 )
             if not pending and len(history) >= 8:
                 break
@@ -273,7 +273,7 @@ class SupervisorMixin:
                 "name": node.name,
                 "state": step.state if step else "pending",
                 "provider": node.target.provider,
-                "model": node.target.model or "默认",
+                "model": node.target.model or "default",
                 "mode": node.mode,
                 "needs": node.needs,
             }
@@ -291,13 +291,13 @@ class SupervisorMixin:
             nodes.append(item)
         usage = self.run.tokens
         return {
-            "任务": self.run.job.question,
-            "计划版本": self.run.plan_version,
-            "节点总数": len(self.flow.nodes),
-            "并行上限": min(self.flow.parallel, MAX_PARALLEL),
-            "唤醒": f"{self.run.wakes}/{self.run.job.wake_limit}",
-            "事件": events,
-            "节点": nodes,
-            "最近对话": self._conversation(),
-            "用量": f"{usage:,} tokens（不设硬上限）",
+            "task": self.run.job.question,
+            "plan_version": self.run.plan_version,
+            "total_nodes": len(self.flow.nodes),
+            "parallel_limit": min(self.flow.parallel, MAX_PARALLEL),
+            "wakes": f"{self.run.wakes}/{self.run.job.wake_limit}",
+            "events": events,
+            "nodes": nodes,
+            "recent_messages": self._conversation(),
+            "usage": f"{usage:,} tokens (no hard limit)",
         }

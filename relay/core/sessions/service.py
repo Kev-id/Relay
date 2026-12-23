@@ -261,9 +261,9 @@ class Sessions:
             for name, backend in self.providers.backends.items()
             if name != "offline" and not unavailable(backend)
         ]
-        plan_text = run.job.flow.model_dump_json() if run.job.flow is not None else "无"
+        plan_text = run.job.flow.model_dump_json() if run.job.flow is not None else "none"
         system = CONSULT.replace("{plan}", plan_text).replace(
-            "{names}", "、".join(names) or "无"
+            "{names}", ", ".join(names) or "none"
         )
         body = await asyncio.to_thread(draft_prompt, run)
         if progress:

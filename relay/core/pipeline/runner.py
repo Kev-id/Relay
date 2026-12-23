@@ -47,9 +47,9 @@ class RunnerMixin:
         try:
             while True:
                 if self.run.pending_user and not any(
-                    item.startswith("用户消息") for item in self.events
+                    item.startswith("User messages") for item in self.events
                 ):
-                    self.events.append(f"用户消息 ×{self.run.pending_user}")
+                    self.events.append(f"User messages ×{self.run.pending_user}")
                 self.fill(active)
                 if self.stop_reason:
                     await self.halt(active)
@@ -66,9 +66,9 @@ class RunnerMixin:
                 if waiter in done:
                     self.wake.clear()
                     if self.run.pending_user and not any(
-                        item.startswith("用户消息") for item in self.events
+                        item.startswith("User messages") for item in self.events
                     ):
-                        self.events.append(f"用户消息 ×{self.run.pending_user}")
+                        self.events.append(f"User messages ×{self.run.pending_user}")
                 else:
                     waiter.cancel()
                     await asyncio.gather(waiter, return_exceptions=True)
@@ -142,20 +142,12 @@ class RunnerMixin:
                 active[asyncio.create_task(self.execute_node(node))] = node.id
 
     def describe(self, keys: list[str]) -> str:
-        words = {
-            "completed": "完成",
-            "failed": "失败",
-            "waiting": "等待处理",
-            "cancelled": "中止",
-            "closed": "关闭",
-            "skipped": "跳过",
-        }
         parts = []
         for key in keys:
             step = self.run.steps.get(key)
             if step:
-                parts.append(f"{step.title}（{words.get(step.state, step.state)}）")
-        return "节点结束：" + "、".join(parts)
+                parts.append(f"{step.title} ({step.state})")
+        return "Nodes finished: " + ", ".join(parts)
 
     async def maybe_supervise(self, *, idle: bool = False) -> bool:
         if not self.supervised or not self.events:
