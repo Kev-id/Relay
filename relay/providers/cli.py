@@ -1,4 +1,4 @@
-"""本机 CLI 的调用、参数拼装与输出解析。"""
+"""Build arguments, run local CLIs, and parse their output."""
 
 import asyncio
 import json
@@ -33,7 +33,7 @@ def parse_cli(kind: str, stdout: bytes, usage: Callable[[int], None] | None = No
 def cli_flags(
     kind: str, model: str = "", reasoning: str = "", *, writable: bool = False
 ) -> list[str]:
-    """工作目录和授权独立。只读与执行都使用 CLI 自带的权限模式。"""
+    """Use the CLI's native permission modes independently of the working directory."""
     if kind == "codex":
         flags = [
             "exec",
@@ -79,7 +79,7 @@ async def _exchange(process, kind, payload, usage, log, preview):
     if kind in {"gemini", "agy"}:
         output, diagnostics = await process.communicate()
         if process.returncode:
-            # 诊断可能包含项目内容，只保留识别出的错误类型。
+            # Diagnostics may contain project data, so keep only the error category.
             for data in (diagnostics, output):
                 if data:
                     check_quota(kind, data[-8192:].decode("utf-8", errors="replace"))
@@ -165,7 +165,7 @@ async def cli(
 
 
 async def stop_process(process: asyncio.subprocess.Process) -> None:
-    """取消时同时回收 CLI 派生的进程。"""
+    """Stop the CLI and its child processes on cancellation."""
     import signal
     from contextlib import suppress
 

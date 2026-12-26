@@ -1,4 +1,7 @@
-"""把 CLI 的结构化事件转换为进度、用量和最终回复，不执行或记录工具参数。"""
+"""Extract progress, usage, and final replies from structured CLI events.
+
+Never execute tool calls or log their arguments.
+"""
 
 import re
 
@@ -15,7 +18,10 @@ _QUOTA = re.compile(
 
 
 def check_quota(kind: str, diagnostic: str) -> None:
-    """只检查失败事件或退出诊断，不从成功的模型正文推断额度。"""
+    """Check only failure events and exit diagnostics for quota errors.
+
+    A successful reply may discuss quotas without indicating a failure.
+    """
     if _QUOTA.search(diagnostic):
         raise QuotaExceeded(kind)
 
@@ -70,7 +76,7 @@ class EventStream:
                 self._text(item.get("text"))
             elif tag == "turn.completed":
                 self.completed = True
-                self.error = ""  # Codex 重连后可能正常结束。
+                self.error = ""  # Codex can finish successfully after reconnecting.
                 self._tokens(event.get("usage"))
         elif self.kind == "claude":
             if tag == "assistant":

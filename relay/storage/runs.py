@@ -1,4 +1,4 @@
-"""SQLite 会话仓库。保留原有表、序列号与会话元数据的兼容性。"""
+"""SQLite session store compatible with existing tables, serials, and session metadata."""
 
 import json
 import sqlite3
@@ -16,7 +16,7 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
     columns = {row["name"] for row in db.execute("PRAGMA table_info(runs)")}
     if "project" not in columns:
         db.execute("ALTER TABLE runs ADD COLUMN project TEXT DEFAULT ''")
-    # 界面轮询只看序列号，避免反复读取大快照。
+    # The UI polls serial numbers to avoid repeatedly loading large snapshots.
     db.execute("""CREATE TABLE IF NOT EXISTS updates (
         id TEXT PRIMARY KEY, serial INTEGER NOT NULL
     )""")
@@ -30,7 +30,8 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
     if "tags" not in columns:
         db.execute("ALTER TABLE session_meta ADD COLUMN tags TEXT DEFAULT ''")
     db.execute("CREATE INDEX IF NOT EXISTS runs_by_time ON runs(created DESC)")
-    # 兼容 0.10 使用草稿模板持久化的自由协作。仅迁移一次，列表无需解析快照。
+    # Relay 0.10 saved free collaboration sessions as drafts. Migrate them once
+    # so listing sessions does not require parsing snapshots.
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='runs_by_template'").fetchone():
         db.execute(
             "UPDATE runs SET template='team' WHERE template='draft' AND json_type(snapshot,'$.team')='object'"
@@ -47,7 +48,7 @@ class Store:
             self._recover_interrupted(db)
 
     def _recover_interrupted(self, db: sqlite3.Connection) -> None:
-        """只恢复界面，重启时不自动重复调用计费模型。"""
+        """Restore UI state on startup without repeating billable model calls."""
         for row in db.execute("SELECT snapshot FROM runs WHERE status='running'").fetchall():
             run = Run.model_validate_json(row[0])
             if run.team:
@@ -92,7 +93,7 @@ class Store:
     def save(self, run: Run) -> None:
         with self.connect() as db:
             serial = self._write(db, run)
-        # 提交失败时保留内存中最后一次成功写入的版本。
+        # Update the in-memory serial only after the transaction commits.
         run._serial = serial
 
     def serial(self, run_id: str) -> int:
@@ -129,7 +130,7 @@ class Store:
         deleted=None,
         tags=None,
     ):
-        """独立保存列表信息，运行快照和用户整理操作不会相互覆盖。"""
+        """Keep session list edits separate from snapshot writes to prevent lost updates."""
         with self.connect() as db:
             db.execute(
                 "INSERT OR IGNORE INTO session_meta(id) SELECT id FROM runs WHERE id=?",
@@ -178,7 +179,7 @@ class Store:
         return self._history_where(0)
 
     def trash(self):
-        """回收站里的会话，仍保留运行快照，可恢复或彻底删除。"""
+        """List trashed sessions whose snapshots remain recoverable until permanent deletion."""
         return self._history_where(1)
 
     def delete(self, run_id: str):

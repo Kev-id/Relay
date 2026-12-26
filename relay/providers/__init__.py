@@ -1,4 +1,4 @@
-"""CLI Agent 接入。模型推理、工具选择与执行由 CLI 完成。"""
+"""Agent adapters that leave inference, tool selection, and execution to the CLI."""
 
 from .base import (
     Backend,

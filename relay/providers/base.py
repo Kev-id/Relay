@@ -1,4 +1,4 @@
-"""模型适配器的基础类型、配置加载与 CLI 定位。"""
+"""Shared provider types, configuration loading, and CLI discovery."""
 
 import shutil
 import tomllib
@@ -12,7 +12,10 @@ from ..errors import Fault, RelayError
 
 
 class QuotaExceeded(RelayError):
-    """明确的用量限制。短暂的连接错误、普通限速仍走原重试策略。"""
+    """The provider explicitly reported an exhausted quota.
+
+    Transient connection errors and ordinary rate limits follow the usual retry policy.
+    """
 
     def __init__(self, kind: str):
         super().__init__(Fault.QUOTA, kind)
@@ -39,7 +42,10 @@ class Backend(BaseModel):
 
 
 def load_backends(root: Path = ROOT) -> dict[str, Backend]:
-    """只导入 CLI。旧版 API 配置留在原文件，避免将旧会话静默转给另一个服务。"""
+    """Load only CLI backends.
+
+    Leave legacy API settings in place to avoid silently rerouting old sessions.
+    """
     default = Path(__file__).resolve().parents[2] / "models.toml"
     settings = {}
     for path in dict.fromkeys(
@@ -60,7 +66,7 @@ def load_backends(root: Path = ROOT) -> dict[str, Backend]:
 
 
 def cli_command(kind: str) -> list[str]:
-    """绕过 Windows npm 批处理包装，避免 shell 对参数进行二次解析。"""
+    """Bypass npm wrappers on Windows so the shell does not parse arguments twice."""
     path = shutil.which(kind)
     if not path:
         return []
