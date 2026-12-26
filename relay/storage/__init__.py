@@ -1,1 +1,1 @@
-"""本地持久化实现，不启动 Qt、模型或运行任务。"""
+"""Local persistence without starting Qt, invoking models, or running tasks."""

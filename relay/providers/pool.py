@@ -1,4 +1,4 @@
-"""按后端类型分派请求的 Providers。"""
+"""Route provider requests by backend type."""
 
 import asyncio
 from pathlib import Path
