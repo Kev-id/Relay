@@ -8,7 +8,42 @@ from zipfile import ZipFile
 
 import pytest
 
+from tools.bump_version import bump_version
 from tools.package_windows import ROOT, package, release_files
+
+
+def test_bump_version_updates_project_and_windows_scripts(tmp_path):
+    (tmp_path / "pyproject.toml").write_bytes(b'[project]\nversion = "1.2.3"\n')
+    launcher = tmp_path / "start-relay.cmd"
+    build = tmp_path / "build-exe.cmd"
+    launcher.write_bytes(b'@echo off\r\nset "RELAY_EXE=Relay-1.2.exe"\r\n')
+    build.write_bytes(b"echo Built dist\\Relay-1.2.exe\r\n")
+
+    bump_version(tmp_path, "2.10.0")
+    bump_version(tmp_path, "2.10.1")
+
+    assert (tmp_path / "pyproject.toml").read_bytes() == b'[project]\nversion = "2.10.1"\n'
+    assert launcher.read_bytes() == b'@echo off\r\nset "RELAY_EXE=Relay-2.10.exe"\r\n'
+    assert build.read_bytes() == b"echo Built dist\\Relay-2.10.exe\r\n"
+
+
+@pytest.mark.parametrize("version", ["1.2", "v1.2.3", "1.2.3-beta", "1.02.3", "1.2.3\n"])
+def test_bump_version_rejects_invalid_input(tmp_path, version):
+    with pytest.raises(ValueError, match="MAJOR.MINOR.PATCH"):
+        bump_version(tmp_path, version)
+
+
+def test_bump_version_checks_all_targets_before_writing(tmp_path):
+    names = ("pyproject.toml", "start-relay.cmd", "build-exe.cmd")
+    for name in names:
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    (tmp_path / "build-exe.cmd").write_bytes(b"@echo off\r\n")
+    before = {name: (tmp_path / name).read_bytes() for name in names}
+
+    with pytest.raises(ValueError, match="build-exe.cmd"):
+        bump_version(tmp_path, "9.8.7")
+
+    assert {name: (tmp_path / name).read_bytes() for name in names} == before
 
 
 def test_private_data_and_older_binaries_are_not_distributed(tmp_path):
