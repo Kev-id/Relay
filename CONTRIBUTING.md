@@ -29,4 +29,6 @@ Run `Remove-Item Env:QT_QPA_PLATFORM` in this shell before starting the interact
 
 From a clean checkout, run `.\build-exe.cmd`, `.\start-relay.cmd self-test` and `uv run --no-sync python -m tools.package_windows`. This writes a new ZIP from an explicit file list. Never distribute your working `dist` directory. It may contain private data.
 
+To prepare a release, run `python tools/bump_version.py X.Y.Z` with the new version, then `uv lock --offline` with the locked package metadata cached locally. Check the lockfile for unrelated dependency changes and review both Windows scripts. Update `RELEASE.md` and `CHANGELOG.md` for the release.
+
 Before tagging, check third-party notices, run both [acceptance scenarios](docs/validation.md) and test a clean installation. The release job only publishes version tags after the Windows checks pass.
